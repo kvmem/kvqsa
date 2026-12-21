@@ -9,9 +9,29 @@ and appends the 52 QSA indexer tensors + 4 standard indexer metadata keys so our
 qsa-engine loads and accelerates qsa-glimmer out of the box with ZERO env vars.
 """
 import argparse
+import math
 import struct
 from pathlib import Path
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+
+def f32_file_to_raw(path: Path, expected: int, to_f16: bool) -> bytes:
+    raw_f32 = path.read_bytes()
+    assert len(raw_f32) == expected * 4, f"{path.name}: got {len(raw_f32)//4}, expected {expected}"
+    if not to_f16:
+        return raw_f32
+    if np is not None:
+        return np.frombuffer(raw_f32, dtype="<f4").astype("<f2").tobytes()
+    out = bytearray(expected * 2)
+    chunk = 65536
+    for i in range(0, expected, chunk):
+        n = min(chunk, expected - i)
+        vals = struct.unpack_from(f"<{n}f", raw_f32, i * 4)
+        struct.pack_into(f"<{n}e", out, i * 2, *vals)
+    return bytes(out)
 
 GLOBAL_LAYERS = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51]
 N_LAYERS = 52
@@ -116,10 +136,8 @@ def pack_qsa_gguf(base_gguf: Path, module_dir: Path, out_gguf: Path, top_k: int 
                 (f"blk.{il}.indexer.k_norm.weight", (IDX_DIM,),                    GGML_TYPE_F32, f"{il}-key_norm.f32"),
             ]
             for tname, dims, gtype, fname in specs:
-                arr = np.fromfile(module_dir / fname, dtype="<f4")
-                expected = int(np.prod(dims))
-                assert arr.size == expected, f"{fname}: got {arr.size}, expected {expected}"
-                raw = arr.astype("<f2").tobytes() if gtype == GGML_TYPE_F16 else arr.tobytes()
+                expected = math.prod(dims)
+                raw = f32_file_to_raw(module_dir / fname, expected, gtype == GGML_TYPE_F16)
                 extra_tensors.append((tname.encode(), dims, gtype, cur_off, raw))
                 cur_off = align_up(cur_off + len(raw), alignment)
 

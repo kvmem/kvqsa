@@ -2,6 +2,9 @@
 
 **KVQSA** is a sub-project of **KVmem** providing a general, zero-backbone-training pipeline to retrofit **Qwen4-style Query-Selective Attention (QSA)** block-sparse routing heads onto any dense or hybrid local LLM (e.g., **Muse-Glimmer-1.5-30B**, **Qwen3.8-27B**).
 
+- **HuggingFace Weights (`qsa-glimmer`)**: [huggingface.co/kvmem/qsa-glimmer](https://huggingface.co/kvmem/qsa-glimmer)
+- **Technical Paper (arXiv-ready PDF)**: [paper/kvqsa_arxiv.pdf](paper/kvqsa_arxiv.pdf)
+
 By freezing 100% of the base model weights and distilling lightweight per-layer block-routing heads (`<0.2%` parameter overhead, **~20 seconds** on 8× A100), KVQSA turns quadratic/linear long-context KV scans into **$O(1)$ constant-speed decoding** from **8K to 1,048,576 (1M) tokens** — delivering up to **`5.18×`–`8.97×` GPU-KV speedup** and **`48.89×` low-VRAM Host-KV speedup** with near-zero quality loss.
 
 ![KVQSA Generic Architecture](docs/figures/KVQSA_Generic_Architecture.svg)
@@ -77,9 +80,9 @@ kvqsa/
 2. **Pack distilled QSA weights into a standalone GGUF** (`+106 MiB` FP16):
    ```bash
    python3 pipeline/4_pack/pack_qsa_glimmer_gguf.py \
-     --base Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \
+     --base-gguf Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \
      --module-dir /path/to/module_qsa_glimmer \
-     --out Muse-Glimmer-1.5-30B-UD-IQ4_XS-QSA.gguf
+     --out-gguf Muse-Glimmer-1.5-30B-UD-IQ4_XS-QSA.gguf
    ```
 3. **Recommended production environment variables** (high-speed 1M prompt sparsity + 100% lossless self-consistency on 10K+ single-file code generation):
    ```bash

@@ -2,6 +2,8 @@
 
 HuggingFace-ready Model Card & release summary for **Muse-Glimmer-1.5-30B** equipped with 13 distilled **Qwen4-style NoPE QSA** routing heads.
 
+- **HuggingFace Repository**: [https://huggingface.co/kvmem/qsa-glimmer](https://huggingface.co/kvmem/qsa-glimmer)
+
 ## Architecture Summary
 
 - **Base Model**: `Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf` (`14.59 GiB`, 100% frozen)
@@ -25,7 +27,7 @@ export GLIMMER_QSA_PIN_RECENT=12288
 
 ```bash
 python3 ../../pipeline/4_pack/pack_qsa_glimmer_gguf.py \
-  --base Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \
+  --base-gguf Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf \
   --module-dir /path/to/module_qsa_glimmer \
-  --out Muse-Glimmer-1.5-30B-UD-IQ4_XS-QSA.gguf
+  --out-gguf Muse-Glimmer-1.5-30B-UD-IQ4_XS-QSA.gguf
 ```
