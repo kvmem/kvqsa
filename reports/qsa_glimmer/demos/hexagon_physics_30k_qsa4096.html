@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hexagon Gravity — Glowing Balls</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050510;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#eef}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+  header{
+    padding:14px 22px 10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    background:linear-gradient(90deg,rgba(20,10,60,.85),rgba(5,20,50,.85));border-bottom:1px solid rgba(120,180,255,.25);
+    backdrop-filter:blur(8px);z-index:10;
+  }
+  h1{font-size:22px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  h1 span{background:linear-gradient(90deg,#ff5e8a,#ffb347,#4ef0c0,#6ab8ff,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .badge{font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:6px 11px;border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#cfe}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  /* Controls */
+  #panel{
+    position:absolute;left:18px;top:18px;width:292px;max-width:calc(100vw - 36px);
+    background:rgba(10,12,32,.78);border:1px solid rgba(140,170,255,.28);border-radius:18px;
+    padding:16px 16px 14px;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+    z-index:5;
+  }
+  #panel h2{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#9fc3ff;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+  #panel h2 i{width:8px;height:8px;border-radius:50%;background:#4ef0c0;box-shadow:0 0 12px #4ef0c0;display:inline-block}
+  .row{margin-bottom:13px}
+  .row label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px;color:#dbe7ff}
+  .row label b{color:#fff;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.08);padding:1px 8px;border-radius:999px;font-size:12px}
+  input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:6px;border-radius:999px;background:linear-gradient(90deg,#6ab8ff,#c084fc,#ff5e8a);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #6ab8ff;box-shadow:0 0 14px rgba(106,184,255,.9);cursor:grab}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #6ab8ff;box-shadow:0 0 14px rgba(106,184,255,.9);cursor:grab}
+  .btns{display:flex;gap:8px;margin-top:14px}
+  button{flex:1;padding:11px 8px;border:none;border-radius:12px;font-weight:800;letter-spacing:.06em;cursor:pointer;font-size:13px;transition:.18s;color:#08101f}
+  button:hover{transform:translateY(-2px);filter:brightness(1.1)}
+  button:active{transform:translateY(0) scale(.98)}
+  #resetBtn{background:linear-gradient(135deg,#ffb347,#ff5e8a);box-shadow:0 8px 22px rgba(255,94,138,.35)}
+  #pauseBtn{background:linear-gradient(135deg,#4ef0c0,#6ab8ff);box-shadow:0 8px 22px rgba(78,240,192,.3)}
+  #trailBtn{background:linear-gradient(135deg,#c084fc,#6ab8ff);box-shadow:0 8px 22px rgba(192,132,252,.3)}
+  .hint{margin-top:12px;font-size:12px;line-height:1.5;color:#9fb0d6}
+  .hint kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;padding:1px 6px;border-radius:6px;font-family:inherit;color:#fff}
+  /* Stats */
+  #stats{
+    position:absolute;right:18px;top:18px;display:flex;flex-direction:column;gap:8px;z-index:5;align-items:flex-end;
+  }
+  .stat{background:rgba(10,12,32,.72);border:1px solid rgba(140,170,255,.25);border-radius:12px;padding:9px 13px;backdrop-filter:blur(10px);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a9c2ff;min-width:150px;display:flex;justify-content:space-between;gap:14px}
+  .stat b{color:#fff;font-size:14px;letter-spacing:0}
+  #legend{position:absolute;right:18px;bottom:18px;display:flex;gap:8px;z-index:5;flex-wrap:wrap;justify-content:flex-end}
+  .chip{display:flex;align-items:center;gap:7px;background:rgba(10,12,32,.72);border:1px solid rgba(255,255,255,.15);padding:7px 11px;border-radius:999px;font-size:12px;backdrop-filter:blur(8px)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  #toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:rgba(255,255,255,.95);color:#111;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:720px){
+    #panel{left:12px;top:12px;width:260px;padding:13px}
+    #stats{display:none}
+    h1{font-size:17px}
+    .badge{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>⬡ <span>Hexagon Gravity</span> &nbsp;·&nbsp; Glowing Balls</h1>
+    <div class="badge">5 Balls &nbsp;•&nbsp; Rotating Hexagon &nbsp;•&nbsp; Realistic 2D Physics</div>
+  </header>
+
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+
+    <div id="panel">
+      <h2>Live Controls <i></i></h2>
+
+      <div class="row">
+        <label>Rotation Speed <b id="rotVal">0.35 rad/s</b></label>
+        <input type="range" id="rotSpeed" min="-1.6" max="1.6" step="0.01" value="0.35">
+      </div>
+
+      <div class="row">
+        <label>Gravity <b id="gravVal">520 px/s²</b></label>
+        <input type="range" id="gravity" min="0" max="1100" step="10" value="520">
+      </div>
+
+      <div class="row">
+        <label>Restitution (Bounciness) <b id="restVal">0.86</b></label>
+        <input type="range" id="restitution" min="0.3" max="0.98" step="0.01" value="0.86">
+      </div>
+
+      <div class="row">
+        <label>Trail Length <b id="trailVal">22</b></label>
+        <input type="range" id="trailLen" min="0" max="45" step="1" value="22">
+      </div>
+
+      <div class="btns">
+        <button id="resetBtn">↺ Reset</button>
+        <button id="pauseBtn">⏸ Pause</button>
+        <button id="trailBtn">✦ Trails: ON</button>
+      </div>
+
+      <p class="hint">Drag a ball to throw it. Click empty space to spawn a burst. <kbd>Space</kbd> pause &nbsp;•&nbsp; <kbd>R</kbd> reset &nbsp;•&nbsp; <kbd>T</kbd> trails</p>
+    </div>
+
+    <div id="stats">
+      <div class="stat"><span>Angle</span><b id="sAngle">0°</b></div>
+      <div class="stat"><span>Speed</span><b id="sSpeed">0 px/s</b></div>
+      <div class="stat"><span>Collisions</span><b id="sColl">0</b></div>
+      <div class="stat"><span>FPS</span><b id="sFps">60</b></div>
+    </div>
+
+    <div id="legend"></div>
+    <div id="toast">Reset!</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  const $ = id => document.getElementById(id);
+  const rotEl=$('rotSpeed'), gravEl=$('gravity'), restEl=$('restitution'), trailEl=$('trailLen');
+
+  let W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
+  let cx=0, cy=0, R=0;
+
+  const COLORS=[
+    {name:'Coral',   main:'#ff5e8a', glow:'rgba(255,94,138,',  core:'#fff1f4'},
+    {name:'Amber',   main:'#ffb347', glow:'rgba(255,179,71,',  core:'#fff8e6'},
+    {name:'Mint',    main:'#4ef0c0', glow:'rgba(78,240,192,',  core:'#eafff8'},
+    {name:'Sky',     main:'#4aa8ff', glow:'rgba(74,168,255,',  core:'#eaf6ff'},
+    {name:'Violet', main:'#c084fc', glow:'rgba(192,132,252,',  core:'#f7efff'},
+  ];
+
+  let balls=[], angle=0, paused=false, trailsOn=true, collisions=0, fps=60;
+  let params={ rot:0.35, gravity:520, restitution:0.86, trail:22, friction:0.995, airDrag:0.12 };
+
+  function resize(){
+    const r=stage.getBoundingClientRect();
+    W=r.width; H=r.height;
+    canvas.width=W*DPR; canvas.height=H*DPR;
+    canvas.style.width=W+'px'; canvas.style.height=H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    cx=W/2; cy=H/2;
+    R=Math.min(W,H)*0.38;
+    // keep balls inside on resize
+    balls.forEach(b=>{ const d=Math.hypot(b.x-cx,b.y-cy); if(d>R-b.r-4){ const s=(R-b.r-4)/d; b.x=cx+(b.x-cx)*s; b.y=cy+(b.y-cy)*s; }});
+  }
+
+  function makeBalls(){
+    balls=[];
+    const defs=[
+      {dx:-0.38,dy:-0.28,vx: 90,vy:-40,r:26},
+      {dx: 0.32,dy:-0.30,vx:-110,vy: 30,r:22},
+      {dx:-0.12,dy: 0.05,vx: 140,vy: 70,r:28},
+      {dx: 0.38,dy: 0.22,vx:-70, vy:-90,r:20},
+      {dx: 0.02,dy: 0.34,vx:  40,vy:-120,r:24},
+    ];
+    defs.forEach((d,i)=>{
+      balls.push({
+        x:cx+d.dx*R, y:cy+d.dy*R, vx:d.vx, vy:d.vy, r:d.r,
+        color:COLORS[i], trail:[], spin:Math.random()*Math.PI*2, spinV:(Math.random()-.5)*4
+      });
+    });
+  }
+
+  function hexVertices(){
+    const pts=[];
+    for(let i=0;i<6;i++){
+      const a=angle + i*Math.PI/3 - Math.PI/2;
+      pts.push({x:cx+Math.cos(a)*R, y:cy+Math.sin(a)*R});
+    }
+    return pts;
+  }
+
+  function closestOnSegment(px,py,ax,ay,bx,by){
+    const dx=bx-ax, dy=by-ay;
+    const len2=dx*dx+dy*dy || 1;
+    let t=((px-ax)*dx+(py-ay)*dy)/len2;
+    t=Math.max(0,Math.min(1,t));
+    return {x:ax+t*dx, y:ay+t*dy, t};
+  }
+
+  function collideWalls(b, dt){
+    const pts=hexVertices();
+    for(let i=0;i<6;i++){
+      const a=pts[i], c=pts[(i+1)%6];
+      const q=closestOnSegment(b.x,b.y,a.x,a.y,c.x,c.y);
+      let dx=b.x-q.x, dy=b.y-q.y;
+      let dist=Math.hypot(dx,dy);
+      if(dist < b.r){
+        if(dist<0.001){ // center on wall: push toward hexagon center
+          dx=cx-b.x; dy=cy-b.y; dist=Math.hypot(dx,dy)||1;
+        }
+        const nx=dx/dist, ny=dy/dist;
+        // push out
+        b.x=q.x+nx*b.r; b.y=q.y+ny*b.r;
+        const vn=b.vx*nx+b.vy*ny;
+        if(vn<0){
+          // restitution + tangential friction (wall friction)
+          const tx=-ny, ty=nx;
+          const vt=b.vx*tx+b.vy*ty;
+          const vtNew=vt*0.92; // wall friction
+          const vnNew=-vn*params.restitution;
+          b.vx=tx*vtNew+nx*vnNew;
+          b.vy=ty*vtNew+ny*vnNew;
+          // small spin kick
+          b.spinV += -vn*0.004;
+          collisions++;
+          spawnSparks(b.x-nx*b.r, b.y-ny*b.r, b.color, Math.min(10, Math.abs(vn)*0.04));
+        }
+      }
+    }
+  }
+
+  function collideBalls(){
+    for(let i=0;i<balls.length;i++) for(let j=i+1;j<balls.length;j++){
+      const a=balls[i], b=balls[j];
+      let dx=b.x-a.x, dy=b.y-a.y;
+      let dist=Math.hypot(dx,dy), min=a.r+b.r;
+      if(dist>0 && dist<min){
+        const nx=dx/dist, ny=dy/dist, overlap=(min-dist)/2;
+        a.x-=nx*overlap; a.y-=ny*overlap;
+        b.x+=nx*overlap; b.y+=ny*overlap;
+        const rvx=b.vx-a.vx, rvy=b.vy-a.vy;
+        const vn=rvx*nx+rvy*ny;
+        if(vn<0){
+          const e=params.restitution;
+          const jimp=-(1+e)*vn/2;
+          a.vx-=jimp*nx; a.vy-=jimp*ny;
+          b.vx+=jimp*nx; b.vy+=jimp*ny;
+          // tangential friction between balls
+          const tx=-ny, ty=nx;
+          const vt=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty;
+          const f=vt*0.06;
+          a.vx+=tx*f; a.vy+=ty*f; b.vx-=tx*f; b.vy-=ty*f;
+          collisions++;
+          spawnSparks((a.x+b.x)/2,(a.y+b.y)/2,a.color,6);
+        }
+      }
+    }
+  }
+
+  // sparks
+  let sparks=[];
+  function spawnSparks(x,y,color,n){
+    for(let i=0;i<n;i++){
+      const a=Math.random()*Math.PI*2, s=40+Math.random()*160;
+      sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,life:1,decay:1.6+Math.random()*1.4,color});
+    }
+    if(sparks.length>300) sparks.splice(0,sparks.length-300);
+  }
+
+  function step(dt){
+    angle += params.rot*dt;
+    const pts=hexVertices();
+    // gravity in world space (down). Rotating frame effect: add slight centrifugal feel via wall motion naturally.
+    balls.forEach(b=>{
+      b.vy += params.gravity*dt;
+      // air drag (quadratic-ish, gentle)
+      const sp=Math.hypot(b.vx,b.vy);
+      if(sp>1){ const drag=1-Math.min(0.02, params.airDrag*dt*0.12); b.vx*=drag; b.vy*=drag; }
+      b.x+=b.vx*dt; b.y+=b.vy*dt;
+      b.spin+=b.spinV*dt; b.spinV*=Math.pow(0.4,dt); // spin damping
+      // trail
+      if(trailsOn && params.trail>0){
+        b.trail.push({x:b.x,y:b.y});
+        if(b.trail.length>params.trail) b.trail.shift();
+      } else b.trail.length=0;
+    });
+    // iterate collisions for stability
+    for(let k=0;k<2;k++){ balls.forEach(b=>collideWalls(b,dt)); collideBalls(); }
+    // sparks
+    sparks.forEach(s=>{ s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=420*dt; s.life-=s.decay*dt; });
+    sparks=sparks.filter(s=>s.life>0);
+  }
+
+  function drawBackground(){
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.75);
+    g.addColorStop(0,'#14143a'); g.addColorStop(0.55,'#0a0a24'); g.addColorStop(1,'#04040f');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // subtle stars / grid dots
+    ctx.save();
+    ctx.globalAlpha=0.35;
+    for(let x=20;x<W;x+=42) for(let y=20;y<H;y+=42){
+      ctx.fillStyle='rgba(140,170,255,0.12)';
+      ctx.fillRect(x,y,1.5,1.5);
+    }
+    ctx.restore();
+  }
+
+  function drawHex(){
+    const pts=hexVertices();
+    // outer glow
+    ctx.save();
+    ctx.shadowColor='rgba(110,180,255,0.9)'; ctx.shadowBlur=28;
+    ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath();
+    ctx.fillStyle='rgba(18,28,70,0.55)'; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle='#7ec3ff'; ctx.stroke();
+    ctx.restore();
+    // inner gradient fill + second stroke
+    ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath();
+    const ig=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    ig.addColorStop(0,'rgba(80,120,255,0.10)'); ig.addColorStop(1,'rgba(160,80,255,0.06)');
+    ctx.fillStyle=ig; ctx.fill();
+    ctx.lineWidth=1.2; ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.stroke();
+    // vertices
+    pts.forEach(p=>{
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2);
+      ctx.fillStyle='#fff'; ctx.shadowColor='#6ab8ff'; ctx.shadowBlur=14; ctx.fill(); ctx.shadowBlur=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2,0,Math.PI*2); ctx.fillStyle='#6ab8ff'; ctx.fill();
+    });
+    // center crosshair
+    ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(cx-14,cy); ctx.lineTo(cx+14,cy); ctx.moveTo(cx,cy-14); ctx.lineTo(cx,cy+14); ctx.stroke();
+  }
+
+  function drawBall(b){
+    // trail
+    if(b.trail.length>1){
+      for(let i=1;i<b.trail.length;i++){
+        const t=i/b.trail.length;
+        ctx.beginPath();
+        ctx.moveTo(b.trail[i-1].x,b.trail[i-1].y);
+        ctx.lineTo(b.trail[i].x,b.trail[i].y);
+        ctx.strokeStyle=b.color.glow+(0.05+0.35*t)+')';
+        ctx.lineWidth=2+ t*(b.r*0.55);
+        ctx.lineCap='round'; ctx.stroke();
+      }
+    }
+    // glow
+    const glow=ctx.createRadialGradient(b.x,b.y,b.r*0.2,b.x,b.y,b.r*2.6);
+    glow.addColorStop(0,b.color.glow+'0.55)'); glow.addColorStop(0.45,b.color.glow+'0.18)'); glow.addColorStop(1,b.color.glow+'0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*2.6,0,Math.PI*2); ctx.fill();
+
+    // body
+    const body=ctx.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.4,b.r*0.1,b.x,b.y,b.r);
+    body.addColorStop(0,'#ffffff'); body.addColorStop(0.25,b.color.core); body.addColorStop(0.55,b.color.main); body.addColorStop(1,b.color.main);
+    ctx.save();
+    ctx.shadowColor=b.color.main; ctx.shadowBlur=26;
+    ctx.fillStyle=body; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // rotating highlight ring / inner swirl
+    ctx.save();
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*0.72,0,Math.PI*2); ctx.clip();
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*0.55,b.spin,b.spin+2.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r*0.32,b.spin*1.7+1,b.spin*1.7+3.4); ctx.stroke();
+    ctx.restore();
+
+    // specular
+    ctx.beginPath(); ctx.ellipse(b.x-b.r*0.38,b.y-b.r*0.42,b.r*0.28,b.r*0.18,-0.6,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x-b.r*0.38,b.y-b.r*0.42,b.r*0.09,0,Math.PI*2);
+    ctx.fillStyle='#fff'; ctx.fill();
+  }
+
+  function drawSparks(){
+    sparks.forEach(s=>{
+      ctx.globalAlpha=Math.max(0,s.life);
+      ctx.fillStyle=s.color.main;
+      ctx.beginPath(); ctx.arc(s.x,s.y,2.2*s.life+0.6,0,Math.PI*2); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  }
+
+  // interaction
+  let drag=null;
+  function pos(e){ const r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  canvas.addEventListener('pointerdown',e=>{
+    const p=pos(e);
+    const hit=balls.find(b=>Math.hypot(p.x-b.x,p.y-b.y)<=b.r+6);
+    if(hit){ drag={ball:hit, ox:p.x-hit.x, oy:p.y-hit.y, vx:0, vy:0, lx:p.x, ly:p.y, t:performance.now()}; canvas.setPointerCapture(e.pointerId); }
+    else {
+      // burst from click
+      balls.forEach(b=>{ const dx=b.x-p.x, dy=b.y-p.y, d=Math.hypot(dx,dy)||1; b.vx+=dx/d*260; b.vy+=dy/d*260-80; });
+      spawnSparks(p.x,p.y,COLORS[3],18); showToast('💥 Burst!');
+    }
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const p=pos(e);
+    const now=performance.now(), dt=Math.max(1,now-drag.t)/1000;
+    drag.vx=(p.x-drag.lx)/dt; drag.vy=(p.y-drag.ly)/dt;
+    drag.ball.x=p.x-drag.ox; drag.ball.y=p.y-drag.oy;
+    drag.lx=p.x; drag.ly=p.y; drag.t=now;
+  });
+  function endDrag(e){
+    if(drag){ drag.ball.vx=drag.vx*0.85; drag.ball.vy=drag.vy*0.85; drag=null; }
+  }
+  canvas.addEventListener('pointerup',endDrag);
+  canvas.addEventListener('pointercancel',endDrag);
+
+  // controls
+  function syncLabels(){
+    $('rotVal').textContent=params.rot.toFixed(2)+' rad/s';
+    $('gravVal').textContent=Math.round(params.gravity)+' px/s²';
+    $('restVal').textContent=params.restitution.toFixed(2);
+    $('trailVal').textContent=params.trail;
+  }
+  rotEl.addEventListener('input',()=>{params.rot=+rotEl.value; syncLabels();});
+  gravEl.addEventListener('input',()=>{params.gravity=+gravEl.value; syncLabels();});
+  restEl.addEventListener('input',()=>{params.restitution=+restEl.value; syncLabels();});
+  trailEl.addEventListener('input',()=>{params.trail=+trailEl.value; syncLabels();});
+
+  function showToast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1400); }
+  function reset(){ angle=0; collisions=0; sparks=[]; makeBalls(); showToast('↺ Reset — balls relaunched!'); }
+  function togglePause(){ paused=!paused; $('pauseBtn').textContent=paused?'▶ Resume':'⏸ Pause'; showToast(paused?'⏸ Paused':'▶ Running'); }
+  function toggleTrails(){ trailsOn=!trailsOn; $('trailBtn').textContent='✦ Trails: '+(trailsOn?'ON':'OFF'); if(!trailsOn) balls.forEach(b=>b.trail=[]); }
+
+  $('resetBtn').addEventListener('click',reset);
+  $('pauseBtn').addEventListener('click',togglePause);
+  $('trailBtn').addEventListener('click',toggleTrails);
+  window.addEventListener('keydown',e=>{
+    if(e.code==='Space'){ e.preventDefault(); togglePause(); }
+    else if(e.key==='r'||e.key==='R') reset();
+    else if(e.key==='t'||e.key==='T') toggleTrails();
+  });
+
+  // legend
+  $('legend').innerHTML=COLORS.map(c=>`<div class="chip"><span class="dot" style="background:${c.main};box-shadow:0 0 10px ${c.main}"></span>${c.name}</div>`).join('');
+
+  // main loop
+  let last=performance.now(), fpsAcc=0, fpsN=0, fpsT=0;
+  function frame(now){
+    let dt=(now-last)/1000; last=now;
+    dt=Math.min(dt,0.033);
+    if(!paused) step(dt);
+    drawBackground(); drawHex();
+    balls.forEach(drawBall); drawSparks();
+    // stats
+    fpsAcc+=1/Math.max(dt,0.001); fpsN++; fpsT+=dt;
+    if(fpsT>=0.5){ fps=Math.round(fpsAcc/fpsN); fpsAcc=0; fpsN=0; fpsT=0; $('sFps').textContent=fps; }
+    $('sAngle').textContent=Math.round(((angle*180/Math.PI)%360+360)%360)+'°';
+    const avg=balls.reduce((s,b)=>s+Math.hypot(b.vx,b.vy),0)/balls.length;
+    $('sSpeed').textContent=Math.round(avg)+' px/s';
+    $('sColl').textContent=collisions;
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize',resize);
+  resize(); makeBalls(); syncLabels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

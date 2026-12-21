@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" width="1040" height="430" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#f59e0b"/>
+    </marker>
+    <filter id="card-shadow" x="-3%" y="-5%" width="106%" height="112%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Clean white background -->
+  <rect width="1040" height="430" fill="#ffffff" rx="8"/>
+
+  <!-- Left Input Box (Frozen hidden state) -->
+  <rect x="18" y="168" width="118" height="82" rx="10" fill="#0f172a" filter="url(#card-shadow)"/>
+  <text x="77" y="203" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Input hₜ</text>
+  <text x="77" y="224" text-anchor="middle" font-size="11.5" fill="#cbd5e1">ℝᵈ (Frozen)</text>
+
+  <!-- Top Branch: (1) Backbone Q/K/V -->
+  <rect x="200" y="26" width="186" height="68" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="293" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Backbone Q / K / V</text>
+  <text x="293" y="74" text-anchor="middle" font-size="11" fill="#475569">Frozen Native H_q / H_kv</text>
+  <circle cx="200" cy="26" r="12" fill="#0f172a"/>
+  <text x="200" y="30.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">1</text>
+
+  <!-- Top Branch: (2) Main KV Cache -->
+  <rect x="462" y="26" width="234" height="68" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="579" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Main KV Cache (Full N_kv)</text>
+  <text x="579" y="74" text-anchor="middle" font-size="11" fill="#047857">GPU Q4_0 / Q8_0 / FP16 or Host-KV</text>
+  <circle cx="462" cy="26" r="12" fill="#059669"/>
+  <text x="462" y="30.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">2</text>
+
+  <!-- Middle Dashed Container: Generic KVQSA Module -->
+  <rect x="180" y="114" width="612" height="224" rx="12" fill="#f8fbff" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="6,5"/>
+  <text x="196" y="136" font-size="12.5" font-weight="700" fill="#1d4ed8">KVQSA Sparse Indexing Module (Attached Only to Global Full-Attention Layers)</text>
+
+  <!-- (3) Index Key Projection -->
+  <rect x="200" y="156" width="166" height="68" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="283" y="184" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Index Key Proj.</text>
+  <text x="283" y="204" text-anchor="middle" font-size="11" fill="#2563eb">W_k (1 MQA head × 128d)</text>
+  <circle cx="200" cy="156" r="12" fill="#2563eb"/>
+  <text x="200" y="160.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">3</text>
+
+  <!-- (4) O(1) Incremental Block Cache -->
+  <rect x="394" y="156" width="184" height="68" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="486" y="184" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">O(1) Block Cache</text>
+  <text x="486" y="204" text-anchor="middle" font-size="10.8" fill="#6d28d9">r=4 Pool + Norm (+ RoPE/NoPE)</text>
+  <circle cx="394" cy="156" r="12" fill="#7c3aed"/>
+  <text x="394" y="160.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">4</text>
+
+  <!-- (5) Index Query Projection -->
+  <rect x="200" y="248" width="166" height="68" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="283" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Index Query Proj.</text>
+  <text x="283" y="296" text-anchor="middle" font-size="11" fill="#2563eb">W_q (4 heads × 128d)</text>
+  <circle cx="200" cy="248" r="12" fill="#2563eb"/>
+  <text x="200" y="252.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">5</text>
+
+  <!-- (6) Multi-Head Scoring & Top-K -->
+  <rect x="606" y="192" width="170" height="84" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="691" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#4c1d95">ReLU Score &amp; Top-K</text>
+  <text x="691" y="238" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">CUDA Graph Reuse (97%)</text>
+  <text x="691" y="256" text-anchor="middle" font-size="10.5" fill="#5b21b6">Top-K + PIN_RECENT Tail</text>
+  <circle cx="606" cy="192" r="12" fill="#7c3aed"/>
+  <text x="606" y="196.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">6</text>
+
+  <!-- Right Hero Box: (7) Block-Gather Sparse FlashAttention -->
+  <rect x="832" y="136" width="188" height="128" rx="12" fill="#059669" filter="url(#card-shadow)"/>
+  <text x="926" y="176" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">Block-Gather</text>
+  <text x="926" y="198" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Sparse FlashAttn</text>
+  <text x="926" y="222" text-anchor="middle" font-size="11" fill="#d1fae5">Fused D=128/256 CUDA</text>
+  <text x="926" y="240" text-anchor="middle" font-size="10.8" fill="#a7f3d0">Hadamard KV Aligned</text>
+  <circle cx="832" cy="136" r="12" fill="#0f172a"/>
+  <text x="832" y="140.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">7</text>
+
+  <!-- Bottom Orange Bar: (8) Offline Layer-Wise KL Distillation -->
+  <rect x="180" y="366" width="612" height="44" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6,4"/>
+  <text x="486" y="392.5" text-anchor="middle" font-size="11.3" font-weight="700" fill="#92400e">Offline Layer-Wise KL Distillation (Frozen Backbone · Unlabeled 8K Docs · LeakyReLU→ReLU · 20s–2m)</text>
+  <circle cx="180" cy="366" r="12" fill="#d97706"/>
+  <text x="180" y="370.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">8</text>
+
+  <!-- Arrows -->
+  <!-- Input -> (1), (3), (5) -->
+  <path d="M 134 194 L 158 194 L 158 60 L 194 60" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <path d="M 134 209 L 158 209 L 158 190 L 194 190" fill="none" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <path d="M 134 224 L 158 224 L 158 282 L 194 282" fill="none" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- (1) -> (2) -->
+  <line x1="386" y1="60" x2="454" y2="60" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- (2) -> (7) -->
+  <path d="M 696 60 L 810 60 L 810 172 L 824 172" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- (3) -> (4) -->
+  <line x1="366" y1="190" x2="386" y2="190" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- (4) -> (6) -->
+  <path d="M 578 190 L 589 190 L 589 224 L 598 224" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arr-purple)"/>
+
+  <!-- (5) -> (6) -->
+  <path d="M 366 282 L 589 282 L 589 254 L 598 254" fill="none" stroke="#3b82f6" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <!-- (6) -> (7) -->
+  <line x1="776" y1="234" x2="824" y2="234" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr-purple)"/>
+
+  <!-- (8) -> KVQSA module dashed supervision arrows -->
+  <line x1="283" y1="366" x2="283" y2="344" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-orange)"/>
+  <line x1="486" y1="366" x2="486" y2="344" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-orange)"/>
+  <line x1="691" y1="366" x2="691" y2="344" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-orange)"/>
+</svg>

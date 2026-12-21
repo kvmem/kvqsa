@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+  <rect width="920" height="390" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">qsa-glimmer (Muse-Glimmer-1.5-30B) Qwen4-Style NoPE QSA Inference Architecture</text>
+
+  <!-- Left: Hybrid 52-layer Backbone -->
+  <rect x="20" y="48" width="165" height="232" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" filter="url(#sh)"/>
+  <circle cx="38" cy="66" r="11" fill="#0f172a"/><text x="38" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">1</text>
+  <text x="56" y="70" font-size="12" font-weight="700" fill="#0f172a">52-Layer Hybrid</text>
+  <rect x="32" y="84" width="141" height="58" rx="7" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="102" y="106" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">39 SWA Layers (RoPE)</text>
+  <text x="102" y="123" text-anchor="middle" font-size="10" fill="#475569">2048 Ring Window · O(1)</text>
+  <text x="102" y="136" text-anchor="middle" font-size="9.5" fill="#64748b">cp.swa_full = false</text>
+
+  <rect x="32" y="154" width="141" height="72" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="102" y="175" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">13 Global Layers (NoPE)</text>
+  <text x="102" y="191" text-anchor="middle" font-size="10" fill="#1d4ed8">L3, L7, ..., L51 (1 per 4)</text>
+  <text x="102" y="206" text-anchor="middle" font-size="9.5" fill="#2563eb">32Q / 2KV (16:1) · D=128</text>
+  <text x="102" y="219" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e40af">Native NoPE · Zero Drift</text>
+  <text x="102" y="255" text-anchor="middle" font-size="10" fill="#475569">attn_norm X [6656, T]</text>
+  <text x="102" y="269" text-anchor="middle" font-size="9.5" fill="#64748b">100% Frozen Backbone</text>
+
+  <!-- Arrow 1 -> 2 & 3 -->
+  <line x1="185" y1="180" x2="218" y2="120" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arr-b)"/>
+  <line x1="185" y1="196" x2="218" y2="232" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arr-b)"/>
+
+  <!-- Box 2: Key Branch + O(1) Incremental Pool -->
+  <rect x="222" y="52" width="215" height="114" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" filter="url(#sh)"/>
+  <circle cx="240" cy="70" r="11" fill="#1d4ed8"/><text x="240" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2</text>
+  <text x="258" y="74" font-size="12" font-weight="700" fill="#1e3a8a">O(1) Incremental Block Index</text>
+  <text x="234" y="96" font-size="10.5" fill="#1e293b">k_raw = W_k X [128, 1, T] → kv_idx</text>
+  <text x="234" y="114" font-size="10.5" fill="#1e293b">Pool Touched Blocks (r=4) + RMSNorm</text>
+  <text x="234" y="132" font-size="10.5" font-weight="600" fill="#0369a1">No RoPE · Incremental kv_blk (F16)</text>
+  <text x="234" y="150" font-size="9.5" fill="#64748b">CUDA Graph Reuse: 31/32 (97%)</text>
+
+  <!-- Box 3: Query Branch -->
+  <rect x="222" y="182" width="215" height="98" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" filter="url(#sh)"/>
+  <circle cx="240" cy="200" r="11" fill="#1d4ed8"/><text x="240" y="204" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3</text>
+  <text x="258" y="204" font-size="12" font-weight="700" fill="#1e3a8a">Multi-Head NoPE Query</text>
+  <text x="234" y="226" font-size="10.5" fill="#1e293b">q_idx = RMSNorm(W_q X)</text>
+  <text x="234" y="244" font-size="10.5" fill="#1e293b">Shape: [128, 4 heads, T] (NoPE)</text>
+  <text x="234" y="264" font-size="9.5" fill="#64748b">13-Layer Overhead: +55.4M (0.18%, +106 MiB)</text>
+
+  <!-- Arrows 2,3 -> 4 -->
+  <line x1="437" y1="112" x2="470" y2="150" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arr-b)"/>
+  <line x1="437" y1="226" x2="470" y2="186" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arr-b)"/>
+
+  <!-- Box 4: ReLU Scorer & Top-K -->
+  <rect x="474" y="96" width="196" height="142" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" filter="url(#sh)"/>
+  <circle cx="492" cy="114" r="11" fill="#0f766e"/><text x="492" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">4</text>
+  <text x="510" y="118" font-size="12" font-weight="700" fill="#115e59">Block Scoring &amp; Zero-Overlap</text>
+  <text x="486" y="142" font-size="10.5" fill="#1e293b">s = Σ_h ReLU(q_idx · k_blk)</text>
+  <text x="486" y="160" font-size="10.5" fill="#1e293b">+ Causal Mask vis = own - n_pin</text>
+  <text x="486" y="178" font-size="10.5" font-weight="700" fill="#0f766e">Top-K Select 512 Blocks (2048 tok)</text>
+  <text x="486" y="198" font-size="10" fill="#334155">Concat Pinned Recent + Own tail_ids</text>
+  <text x="486" y="216" font-size="9.5" fill="#64748b">Zero Overlap · Recent Window Pinned</text>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="670" y1="168" x2="700" y2="168" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Box 5: Fused D=128 Sparse CUDA Kernel -->
+  <rect x="704" y="52" width="196" height="228" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5" filter="url(#sh)"/>
+  <circle cx="722" cy="70" r="11" fill="#6d28d9"/><text x="722" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5</text>
+  <text x="740" y="74" font-size="12" font-weight="700" fill="#4c1d95">D=128 Fused Kernel</text>
+  <rect x="716" y="88" width="172" height="58" rx="7" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="802" y="106" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">Hadamard KV Rotation</text>
+  <text x="802" y="122" text-anchor="middle" font-size="9.5" fill="#6d28d9">Aligned for Q4_0 / Q8_0 KV</text>
+  <text x="802" y="136" text-anchor="middle" font-size="9.5" fill="#6d28d9">Dense Kernel Cosine 0.999+</text>
+
+  <rect x="716" y="156" width="172" height="66" rx="7" fill="#faf5ff" stroke="#a855f7"/>
+  <text x="802" y="174" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">qsa_attn_kernel&lt;D=128&gt;</text>
+  <text x="802" y="190" text-anchor="middle" font-size="9.5" fill="#4c1d95">dpl=4 · GQA 16:1 (HPW=4, NGRP=4)</text>
+  <text x="802" y="205" text-anchor="middle" font-size="9.5" fill="#4c1d95">Direct GPU / Host-KV Fetch</text>
+  <text x="802" y="218" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6d28d9">Supports F16 / Q8_0 / Q4_0</text>
+
+  <text x="802" y="244" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">σ(gate) ⊙ Attn → W_o</text>
+  <text x="802" y="262" text-anchor="middle" font-size="9.5" fill="#059669">Full 52-Layer O(1) Decode</text>
+
+  <!-- Bottom Legend Bar -->
+  <rect x="20" y="294" width="880" height="82" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="34" y="314" font-size="11" font-weight="700" fill="#0f172a">Module Legend:</text>
+  <text x="34" y="332" font-size="10" fill="#334155">1. 39 SWA layers run native 2048 ring buffers; 13 global layers are pure NoPE.  2. O(1) incremental r=4 mean-pool + RMSNorm on touched blocks.</text>
+  <text x="34" y="349" font-size="10" fill="#334155">3. 4-head x 128-dim routing heads distilled in 20.2s (frozen backbone, LeakyReLU->ReLU).  4. Zero-overlap Top-K + pinned recent window (PIN_RECENT).</text>
+  <text x="34" y="366" font-size="10" fill="#334155">5. Native D=128 fused block-sparse CUDA kernel reads GPU or PCIe Host-KV directly: flat 47.7-49.8 tok/s (8K->1M, 5.18x GPU-KV, 48.89x Host-KV).</text>
+</svg>

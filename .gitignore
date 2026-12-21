@@ -1,0 +1,31 @@
+# Large model weights & artifacts (host on HuggingFace, never commit to git)
+*.gguf
+*.f32
+*.f16
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.parquet
+*.jsonl
+
+# Build directories & compiled binaries
+build/
+build-*/
+lib_pin/
+*.o
+*.so
+*.so.*
+*.dylib
+*.a
+
+# Python & IDE
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.vscode/
+.idea/
+logs/
+results*/
+raw/

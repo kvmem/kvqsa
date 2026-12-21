@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" width="920" height="350" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+<rect width="920" height="350" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="460" y="26" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">Muse-Glimmer-1.5-30B (Q4_0 KV, 1x A100): 8K -> 1M Speed Ladder</text>
+<line x1="310" y1="42" x2="338" y2="42" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,3"/>
+<text x="344" y="46" font-size="11" fill="#475569">Dense Full Attention</text>
+<line x1="478" y1="42" x2="506" y2="42" stroke="#2563eb" stroke-width="3.2"/>
+<text x="512" y="46" font-size="11" font-weight="700" fill="#1e3a8a">qsa-glimmer (top_k=2048, O(1))</text>
+<text x="250.0" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Decode Speed (tok/s) — 5.18x at 1M</text>
+<line x1="65" y1="285.0" x2="435" y2="285.0" stroke="#f1f5f9" stroke-width="1"/>
+<text x="57" y="289.0" text-anchor="end" font-size="10" fill="#64748b">0</text>
+<line x1="65" y1="230.8" x2="435" y2="230.8" stroke="#f1f5f9" stroke-width="1"/>
+<text x="57" y="234.8" text-anchor="end" font-size="10" fill="#64748b">15</text>
+<line x1="65" y1="176.5" x2="435" y2="176.5" stroke="#f1f5f9" stroke-width="1"/>
+<text x="57" y="180.5" text-anchor="end" font-size="10" fill="#64748b">30</text>
+<line x1="65" y1="122.2" x2="435" y2="122.2" stroke="#f1f5f9" stroke-width="1"/>
+<text x="57" y="126.2" text-anchor="end" font-size="10" fill="#64748b">45</text>
+<line x1="65" y1="68.0" x2="435" y2="68.0" stroke="#f1f5f9" stroke-width="1"/>
+<text x="57" y="72.0" text-anchor="end" font-size="10" fill="#64748b">60</text>
+<line x1="65" y1="285" x2="435" y2="285" stroke="#94a3b8" stroke-width="1.2"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6,3" points="65.0,98.7 117.9,105.1 170.7,117.3 223.6,136.0 276.4,164.6 329.3,197.4 382.1,228.7 435.0,251.7"/>
+<polyline fill="none" stroke="#2563eb" stroke-width="3" points="65.0,104.7 117.9,105.0 170.7,105.0 223.6,105.3 276.4,106.0 329.3,107.0 382.1,108.8 435.0,112.4"/>
+<text x="65.0" y="301" text-anchor="middle" font-size="10" fill="#475569">8K</text>
+<circle cx="65.0" cy="98.7" r="3.5" fill="#64748b"/>
+<circle cx="65.0" cy="104.7" r="4" fill="#2563eb"/>
+<text x="65.0" y="96.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">49.9</text>
+<text x="65.0" y="112.7" text-anchor="middle" font-size="9" fill="#64748b">51.5</text>
+<text x="117.9" y="301" text-anchor="middle" font-size="10" fill="#475569">16K</text>
+<circle cx="117.9" cy="105.1" r="3.5" fill="#64748b"/>
+<circle cx="117.9" cy="105.0" r="4" fill="#2563eb"/>
+<text x="170.7" y="301" text-anchor="middle" font-size="10" fill="#475569">32K</text>
+<circle cx="170.7" cy="117.3" r="3.5" fill="#64748b"/>
+<circle cx="170.7" cy="105.0" r="4" fill="#2563eb"/>
+<text x="223.6" y="301" text-anchor="middle" font-size="10" fill="#475569">64K</text>
+<circle cx="223.6" cy="136.0" r="3.5" fill="#64748b"/>
+<circle cx="223.6" cy="105.3" r="4" fill="#2563eb"/>
+<text x="276.4" y="301" text-anchor="middle" font-size="10" fill="#475569">128K</text>
+<circle cx="276.4" cy="164.6" r="3.5" fill="#64748b"/>
+<circle cx="276.4" cy="106.0" r="4" fill="#2563eb"/>
+<text x="276.4" y="98.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">49.5</text>
+<text x="276.4" y="178.6" text-anchor="middle" font-size="9" fill="#64748b">33.3</text>
+<text x="329.3" y="301" text-anchor="middle" font-size="10" fill="#475569">256K</text>
+<circle cx="329.3" cy="197.4" r="3.5" fill="#64748b"/>
+<circle cx="329.3" cy="107.0" r="4" fill="#2563eb"/>
+<text x="329.3" y="99.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">49.2</text>
+<text x="329.3" y="211.4" text-anchor="middle" font-size="9" fill="#64748b">24.2</text>
+<text x="382.1" y="301" text-anchor="middle" font-size="10" fill="#475569">512K</text>
+<circle cx="382.1" cy="228.7" r="3.5" fill="#64748b"/>
+<circle cx="382.1" cy="108.8" r="4" fill="#2563eb"/>
+<text x="382.1" y="100.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">48.7</text>
+<text x="382.1" y="242.7" text-anchor="middle" font-size="9" fill="#64748b">15.6</text>
+<text x="435.0" y="301" text-anchor="middle" font-size="10" fill="#475569">1M</text>
+<circle cx="435.0" cy="251.7" r="3.5" fill="#64748b"/>
+<circle cx="435.0" cy="112.4" r="4" fill="#2563eb"/>
+<text x="435.0" y="104.4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">47.7</text>
+<text x="435.0" y="265.7" text-anchor="middle" font-size="9" fill="#64748b">9.2</text>
+<rect x="330" y="150" width="96" height="44" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+<text x="378" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">1M: 5.18×</text>
+<text x="378" y="184" text-anchor="middle" font-size="9.5" fill="#1e40af">47.7 vs 9.2 t/s</text>
+<text x="710.0" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Prefill Throughput (tok/s) — 1.63x at 1M</text>
+<line x1="525" y1="285.0" x2="895" y2="285.0" stroke="#f1f5f9" stroke-width="1"/>
+<text x="517" y="289.0" text-anchor="end" font-size="10" fill="#64748b">0</text>
+<line x1="525" y1="230.8" x2="895" y2="230.8" stroke="#f1f5f9" stroke-width="1"/>
+<text x="517" y="234.8" text-anchor="end" font-size="10" fill="#64748b">400</text>
+<line x1="525" y1="176.5" x2="895" y2="176.5" stroke="#f1f5f9" stroke-width="1"/>
+<text x="517" y="180.5" text-anchor="end" font-size="10" fill="#64748b">800</text>
+<line x1="525" y1="122.2" x2="895" y2="122.2" stroke="#f1f5f9" stroke-width="1"/>
+<text x="517" y="126.2" text-anchor="end" font-size="10" fill="#64748b">1200</text>
+<line x1="525" y1="68.0" x2="895" y2="68.0" stroke="#f1f5f9" stroke-width="1"/>
+<text x="517" y="72.0" text-anchor="end" font-size="10" fill="#64748b">1600</text>
+<line x1="525" y1="285" x2="895" y2="285" stroke="#94a3b8" stroke-width="1.2"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6,3" points="525.0,91.6 577.9,91.5 630.7,93.9 683.6,99.9 736.4,112.1 789.3,133.6 842.1,165.2 895.0,200.5"/>
+<polyline fill="none" stroke="#0d9488" stroke-width="3" points="525.0,109.8 577.9,110.4 630.7,111.3 683.6,113.4 736.4,116.7 789.3,122.9 842.1,131.3 895.0,147.5"/>
+<text x="525.0" y="301" text-anchor="middle" font-size="10" fill="#475569">8K</text>
+<circle cx="525.0" cy="91.6" r="3.5" fill="#64748b"/>
+<circle cx="525.0" cy="109.8" r="4" fill="#0d9488"/>
+<text x="525.0" y="101.8" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">1292</text>
+<text x="525.0" y="105.6" text-anchor="middle" font-size="9" fill="#64748b">1426</text>
+<text x="577.9" y="301" text-anchor="middle" font-size="10" fill="#475569">16K</text>
+<circle cx="577.9" cy="91.5" r="3.5" fill="#64748b"/>
+<circle cx="577.9" cy="110.4" r="4" fill="#0d9488"/>
+<text x="630.7" y="301" text-anchor="middle" font-size="10" fill="#475569">32K</text>
+<circle cx="630.7" cy="93.9" r="3.5" fill="#64748b"/>
+<circle cx="630.7" cy="111.3" r="4" fill="#0d9488"/>
+<text x="683.6" y="301" text-anchor="middle" font-size="10" fill="#475569">64K</text>
+<circle cx="683.6" cy="99.9" r="3.5" fill="#64748b"/>
+<circle cx="683.6" cy="113.4" r="4" fill="#0d9488"/>
+<text x="736.4" y="301" text-anchor="middle" font-size="10" fill="#475569">128K</text>
+<circle cx="736.4" cy="112.1" r="3.5" fill="#64748b"/>
+<circle cx="736.4" cy="116.7" r="4" fill="#0d9488"/>
+<text x="789.3" y="301" text-anchor="middle" font-size="10" fill="#475569">256K</text>
+<circle cx="789.3" cy="133.6" r="3.5" fill="#64748b"/>
+<circle cx="789.3" cy="122.9" r="4" fill="#0d9488"/>
+<text x="789.3" y="114.9" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">1195</text>
+<text x="789.3" y="147.6" text-anchor="middle" font-size="9" fill="#64748b">1116</text>
+<text x="842.1" y="301" text-anchor="middle" font-size="10" fill="#475569">512K</text>
+<circle cx="842.1" cy="165.2" r="3.5" fill="#64748b"/>
+<circle cx="842.1" cy="131.3" r="4" fill="#0d9488"/>
+<text x="842.1" y="123.3" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">1134</text>
+<text x="842.1" y="179.2" text-anchor="middle" font-size="9" fill="#64748b">883</text>
+<text x="895.0" y="301" text-anchor="middle" font-size="10" fill="#475569">1M</text>
+<circle cx="895.0" cy="200.5" r="3.5" fill="#64748b"/>
+<circle cx="895.0" cy="147.5" r="4" fill="#0d9488"/>
+<text x="895.0" y="139.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f766e">1014</text>
+<text x="895.0" y="214.5" text-anchor="middle" font-size="9" fill="#64748b">623</text>
+<rect x="780" y="218" width="106" height="44" rx="6" fill="#f0fdfa" stroke="#14b8a6"/>
+<text x="833" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">1M: 1.63×</text>
+<text x="833" y="252" text-anchor="middle" font-size="9.5" fill="#115e59">Saves 10.8 min</text>
+<text x="460" y="330" text-anchor="middle" font-size="10" fill="#64748b">Setup: Muse-Glimmer-1.5-30B-UD-IQ4_XS, Q4_0 KV, swa_full=false, CUDA Graph ON, 64-token steady-state decode</text>
+</svg>

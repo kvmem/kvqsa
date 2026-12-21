@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="920" height="330" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+<rect width="920" height="330" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="460" y="26" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">Authoritative Public Long-Context Benchmarks (260Q, ~110K Avg): 99.5% Retention</text>
+<rect x="305" y="38" width="14" height="10" rx="2" fill="#94a3b8"/>
+<text x="325" y="47" font-size="11" fill="#475569">Dense Full Attention (%)</text>
+<rect x="475" y="38" width="14" height="10" rx="2" fill="#2563eb"/>
+<text x="495" y="47" font-size="11" font-weight="700" fill="#1e3a8a">qsa-glimmer (top_k=2048, &lt;2% KV Budget)</text>
+<line x1="75" y1="255.0" x2="885" y2="255.0" stroke="#f1f5f9"/>
+<text x="67" y="259.0" text-anchor="end" font-size="10" fill="#64748b">0%</text>
+<line x1="75" y1="211.7" x2="885" y2="211.7" stroke="#f1f5f9"/>
+<text x="67" y="215.7" text-anchor="end" font-size="10" fill="#64748b">25%</text>
+<line x1="75" y1="168.4" x2="885" y2="168.4" stroke="#f1f5f9"/>
+<text x="67" y="172.4" text-anchor="end" font-size="10" fill="#64748b">50%</text>
+<line x1="75" y1="125.1" x2="885" y2="125.1" stroke="#f1f5f9"/>
+<text x="67" y="129.1" text-anchor="end" font-size="10" fill="#64748b">75%</text>
+<line x1="75" y1="81.9" x2="885" y2="81.9" stroke="#f1f5f9"/>
+<text x="67" y="85.9" text-anchor="end" font-size="10" fill="#64748b">100%</text>
+<line x1="75" y1="255" x2="885" y2="255" stroke="#94a3b8" stroke-width="1.2"/>
+<rect x="110.0" y="102.1" width="42" height="152.9" rx="4" fill="#94a3b8"/>
+<text x="131.0" y="97.1" text-anchor="middle" font-size="10" fill="#475569">88.3%</text>
+<rect x="160.0" y="99.2" width="42" height="155.8" rx="4" fill="#2563eb"/>
+<text x="181.0" y="94.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">90.0%</text>
+<rect x="128.0" y="69.2" width="56" height="17" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+<text x="156.0" y="81.2" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">+1.7%</text>
+<text x="156.0" y="271" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">InfiniteBench</text>
+<text x="156.0" y="284" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">En.MC (60)</text>
+<rect x="272.0" y="161.0" width="42" height="94.0" rx="4" fill="#94a3b8"/>
+<text x="293.0" y="156.0" text-anchor="middle" font-size="10" fill="#475569">54.3%</text>
+<rect x="322.0" y="162.2" width="42" height="92.8" rx="4" fill="#2563eb"/>
+<text x="343.0" y="157.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">53.6%</text>
+<rect x="290.0" y="131.0" width="56" height="17" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="318.0" y="143.0" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">-0.7%</text>
+<text x="318.0" y="271" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">LongBench-v2</text>
+<text x="318.0" y="284" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Overall (140)</text>
+<rect x="434.0" y="175.4" width="42" height="79.6" rx="4" fill="#94a3b8"/>
+<text x="455.0" y="170.4" text-anchor="middle" font-size="10" fill="#475569">46.0%</text>
+<rect x="484.0" y="171.9" width="42" height="83.1" rx="4" fill="#2563eb"/>
+<text x="505.0" y="166.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">48.0%</text>
+<rect x="452.0" y="141.9" width="56" height="17" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+<text x="480.0" y="153.9" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">+2.0%</text>
+<text x="480.0" y="271" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">LongBench-v2</text>
+<text x="480.0" y="284" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Code Repo (50)</text>
+<rect x="596.0" y="81.9" width="42" height="173.1" rx="4" fill="#94a3b8"/>
+<text x="617.0" y="76.9" text-anchor="middle" font-size="10" fill="#475569">100.0%</text>
+<rect x="646.0" y="84.7" width="42" height="170.3" rx="4" fill="#2563eb"/>
+<text x="667.0" y="79.7" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">98.3%</text>
+<rect x="614.0" y="51.9" width="56" height="17" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="642.0" y="63.9" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">-1.7%</text>
+<text x="642.0" y="271" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">RULER-128K</text>
+<text x="642.0" y="284" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Overall (60)</text>
+<rect x="758.0" y="129.1" width="42" height="125.9" rx="4" fill="#94a3b8"/>
+<text x="779.0" y="124.1" text-anchor="middle" font-size="10" fill="#475569">72.7%</text>
+<rect x="808.0" y="129.8" width="42" height="125.2" rx="4" fill="#2563eb"/>
+<text x="829.0" y="124.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">72.3%</text>
+<rect x="776.0" y="99.1" width="56" height="17" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="804.0" y="111.1" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">-0.4%</text>
+<text x="804.0" y="271" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">All 3 Suites</text>
+<text x="804.0" y="284" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Total (260)</text>
+<text x="460" y="314" text-anchor="middle" font-size="10" fill="#64748b">100% Paired (Native Chat Template, Q4_0 KV, swa_full=false, Greedy): 72.3% vs 72.7% (-1/260Q); Beats Dense on Code Repo &amp; InfiniteBench</text>
+</svg>
