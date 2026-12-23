@@ -10,7 +10,6 @@
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{hyperref}
-\usepackage{listings}
 \sloppy
 
 \hypersetup{
@@ -20,21 +19,20 @@
   urlcolor=blue!60!black
 }
 
-\lstset{
-  basicstyle=\ttfamily\small,
-  backgroundcolor=\color{gray!8},
-  frame=single,
-  rulecolor=\color{gray!30},
-  breaklines=true,
-  columns=fullflexible
-}
-
 \title{\textbf{KVQSA: Lightweight Query-Selective Attention Heads for Zero-Backbone-Training Local Long-Context LLM Acceleration}}
 
 \author{
-  KVmem Research Group \\
-  \texttt{kvqsa} Sub-Project Technical Report \\
-  \small\url{https://github.com/kvmem/kvqsa}
+  Zixing Wang$^{1,2}$,\quad
+  Zhuo Chen$^{3}$,\quad
+  Di Chai$^{4}$,\quad
+  Leye Wang$^{1*}$ \\[6pt]
+  \small $^{1}$Key Laboratory of High Confidence Software Technologies, \\
+  \small Ministry of Education, Peking University, Beijing, China \\
+  \small $^{2}$Northwestern Polytechnical University, Xi'an, China \quad
+  $^{3}$Independent Researcher \\
+  \small $^{4}$Shanghai University of Finance and Economics, Shanghai, China \\[4pt]
+  \footnotesize $^{*}$Corresponding author \\[4pt]
+  \small \texttt{KVMem} Project Technical Report \quad $\cdot$ \quad \url{https://github.com/kvmem/kvqsa}
 }
 
 \date{December 2026}
@@ -43,7 +41,7 @@
 \maketitle
 
 \begin{abstract}
-Long-context inference on consumer and workstation GPUs is fundamentally bottlenecked by KV-cache memory bandwidth during autoregressive decoding. While recent sparse attention architectures such as Lightning Sparse Attention (LSA), Native Sparse Attention (NSA), and MoBA achieve strong asymptotic speedups, they typically require expensive end-to-end pretraining or continual fine-tuning of the base model weights, making them impractical for retrofitting existing open-weight and quantized local LLMs. We present \textbf{KVQSA}, a general, zero-backbone-training framework and engineering playbook for retrofitting lightweight \emph{Qwen4-style Query-Selective Attention (QSA)} block-routing heads onto frozen dense and hybrid LLMs. KVQSA freezes 100\% of the base model parameters, attaches compact multi-head block-routing projections ($<0.2\%$ parameter overhead; $+106$\,MiB FP16 for a 30B model), and distills them via KL divergence against teacher block-attention distributions in \textbf{20.2 seconds} on $8\times$A100 GPUs using a \texttt{LeakyReLU$\to$ReLU} annealing schedule that eliminates dead-ReLU collapse. On the systems side, we contribute native $D\in\{128,256\}$ fused block-sparse CUDA kernels supporting \texttt{F16}/\texttt{Q8\_0}/\texttt{Q4\_0} KV caches with Hadamard rotation alignment, $O(1)$ incremental $r=4$ block pooling with 97\% CUDA Graph reuse, and \textbf{Active Generation Window Pinning (\texttt{PIN\_RECENT})}, which eliminates cross-function signature amnesia on 10K+ single-file code generation with zero extra KV VRAM. Evaluated on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS} (39 SWA + 13 Global NoPE layers), KVQSA sustains flat decode speed from 8K to 1,048,576 (1M) tokens ($49.85\to47.71$\,tok/s), achieving \textbf{5.18$\times$ GPU-KV decode speedup} and \textbf{1.63$\times$ prefill speedup} at 1M context in $24.43$\,GB VRAM, and up to \textbf{48.89$\times$ speedup} in low-VRAM PCIe Host-KV mode at 512K. Across \textbf{1,058 paired benchmark questions}---260 long-context questions (\texttt{LongBench-v2}, \texttt{InfiniteBench En.MC}, \texttt{NVIDIA RULER-128K}) and 798 deep-reasoning questions (\texttt{GPQA Diamond}, \texttt{MMLU}, \texttt{LiveCodeBench})---KVQSA retains \textbf{99.3\%--99.5\%} of Dense accuracy while outperforming Dense on \texttt{InfiniteBench En.MC} ($+1.7$\,pp), \texttt{LongBench-v2 Code Repo} ($+2.0$\,pp), and \texttt{LiveCodeBench} ($+2.0$\,pp, $+2/-0$).
+Long-context inference on consumer and workstation GPUs is fundamentally bottlenecked by KV-cache memory bandwidth during autoregressive decoding. While natively trained sparse attention architectures such as NSA and MoBA achieve strong asymptotic speedups, they require expensive pretraining or continual fine-tuning of base model weights, making them impractical for retrofitting already-released quantized local LLMs. Meanwhile, recent datacenter-oriented distillation methods such as Distilled Latent Sparse Attention (D-LSA) target multi-GPU BF16 serving at 1M--10M scale using hundreds of millions of distillation tokens, leaving single-GPU quantized KV-cache deployment underexplored. We present \textbf{KVQSA}, a general, zero-backbone-training framework for retrofitting lightweight \emph{Query-Selective Attention (QSA)} block-routing heads onto frozen dense and hybrid LLMs for local deployment. KVQSA freezes 100\% of the base model parameters, attaches compact multi-head block-routing projections ($<0.2\%$ parameter overhead; $+106$\,MiB FP16 for a 30B model), and distills them layer-wise via KL divergence against teacher block-attention distributions in \textbf{20.2 seconds} on $8\times$A100 GPUs from 6 unlabeled 8K calibration documents using a $\mathrm{LeakyReLU}\to\mathrm{ReLU}$ annealing schedule that eliminates dead-ReLU collapse. On the systems side, we develop fused $D\in\{128,256\}$ block-sparse CUDA kernels supporting \texttt{FP16}, \texttt{Q8\_0}, and \texttt{Q4\_0} KV caches with Hadamard rotation alignment, $O(1)$ incremental $r=4$ block pooling with 97\% CUDA Graph reuse, and zero-copy PCIe host-memory KV offloading. Evaluated on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS} (39 sliding-window + 13 global NoPE layers), KVQSA bounds main KV-cache reads to $O(1)$ per decode step with lightweight $O(T/r)$ index scanning, sustaining near-flat decode throughput from 8K to 1M tokens ($49.85\to47.71$\,tok/s), achieving \textbf{5.18$\times$ GPU-KV decode speedup} and \textbf{1.63$\times$ prefill speedup} at 1M context in $24.43$\,GB VRAM, and up to \textbf{48.89$\times$ speedup} under PCIe host-memory KV offloading at 512K. Across \textbf{1,058 paired benchmark questions}---260 long-context questions (\texttt{LongBench-v2}, \texttt{InfiniteBench En.MC}, \texttt{RULER-128K}) and 798 deep-reasoning and coding questions (\texttt{GPQA Diamond}, \texttt{MMLU}, \texttt{LiveCodeBench})---KVQSA maintains overall accuracy closely aligned with dense attention (\textbf{99.3\%--99.5\%} relative retention), with small per-benchmark trade-offs in both directions (ranging from $-3.0$\,pp on ultra-long CoT \texttt{GPQA Diamond} to $+2.0$\,pp on \texttt{LongBench-v2 Code Repo} and \texttt{LiveCodeBench}).
 \end{abstract}
 
 % ============================================================================
@@ -53,136 +51,119 @@ Long-context inference on consumer and workstation GPUs is fundamentally bottlen
 \begin{figure}[!t]
   \centering
   \includegraphics[width=\textwidth]{figures/KVQSA_Generic_Architecture.png}
-  \caption{\textbf{Generic KVQSA architecture} (numbered components \textbf{1--8}): \textbf{(1)} Frozen native backbone Q/K/V projections on global full-attention layers only; \textbf{(2)} Full-length main KV cache (\texttt{Q4\_0}/\texttt{Q8\_0}/\texttt{FP16} on GPU or zero-copy PCIe \texttt{Host-KV}); \textbf{(3)} Single-head MQA index key projection $W_k$ ($1\times 128$d) into FP16 \texttt{kv\_idx}; \textbf{(4)} $O(1)$ incremental $r=4$ mean-pool + RMSNorm + optional RoPE/NoPE into \texttt{kv\_blk}; \textbf{(5)} Multi-head index query projection $W_q$ ($4\times 128$d); \textbf{(6)} Multi-head ReLU block scoring, zero-overlap Top-$K$ + \texttt{PIN\_RECENT} tail concatenation with 97\% CUDA Graph reuse; \textbf{(7)} Fused $D\in\{128,256\}$ Block-Gather Sparse FlashAttention with Hadamard KV rotation alignment; \textbf{(8)} Offline layer-wise KL distillation on unlabeled 8K documents with 100\% frozen backbone weights.}
+  \caption{\textbf{Generic KVQSA architecture} (numbered components \textbf{1--8}): \textbf{(1)} Frozen native backbone Q/K/V projections on global full-attention layers only; \textbf{(2)} Full-length main KV cache (\texttt{Q4\_0}/\texttt{Q8\_0}/\texttt{FP16} on GPU or zero-copy PCIe host memory); \textbf{(3)} Single-head MQA index key projection $W_k$ ($1\times 128$d) into an FP16 raw index cache; \textbf{(4)} $O(1)$ incremental $r=4$ mean-pool + RMSNorm + optional RoPE/NoPE into a pooled block cache; \textbf{(5)} Multi-head index query projection $W_q$ ($4\times 128$d); \textbf{(6)} Multi-head ReLU block scoring and Top-$K$ selection (with optional zero-overlap recent-window pinning) achieving 97\% CUDA Graph reuse; \textbf{(7)} Fused $D\in\{128,256\}$ block-gather sparse FlashAttention with Hadamard KV rotation alignment; \textbf{(8)} Offline layer-wise KL distillation on unlabeled 8K documents with 100\% frozen backbone weights.}
   \label{fig:generic_arch}
 \end{figure}
 
-Local deployment of 27B--32B open-weight coding and reasoning models on single-GPU workstations (8--24\,GB VRAM) has become a primary workflow for software engineering and agentic assistants. However, as repository-scale coding prompts and deep chain-of-thought (CoT) reasoning traces scale from 32K to 1M tokens, autoregressive decoding enters a severe memory-bandwidth wall: every generated token must stream the entire historical KV cache from HBM (or over PCIe in host-offloaded setups), causing throughput to collapse linearly with context length.
+Local deployment of 27B--32B open-weight coding and reasoning models on single-GPU workstations (8--24\,GB VRAM) has become a primary workflow for software engineering and agentic assistants. However, as repository-scale coding prompts and deep chain-of-thought (CoT) reasoning traces scale from 32K to 1M tokens, autoregressive decoding enters a severe memory-bandwidth wall: every generated token must stream the entire historical KV cache from GPU HBM (or over PCIe in host-offloaded setups), causing throughput to collapse linearly with context length.
 
-Existing approaches to long-context sparse attention fall into two regimes, each with practical limitations for local deployment:
+Existing approaches to long-context sparse attention fall into three regimes, each with distinct trade-offs for local deployment:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Natively Trained Sparse Attention} (e.g., LSA~\cite{liu2025lsa}, NSA~\cite{yuan2025nsa}, MoBA~\cite{lu2025moba}): Jointly train sparse routing and backbone attention weights over tens to hundreds of billions of tokens. While effective for newly pretrained models, this approach cannot be applied to frozen, already-released quantized GGUF checkpoints without prohibitive compute and risk of degrading coding/reasoning quality.
-  \item \textbf{Heuristic / Training-Free KV Eviction} (e.g., StreamingLLM~\cite{xiao2024streamingllm}, Quest~\cite{tang2024quest}): Avoid training but rely on static sinks or min/max key bounding boxes, which degrade on long-range code repository retrieval, quantized KV caches with Hadamard rotation, and deep multi-hop reasoning.
+  \item \textbf{Natively Trained Sparse Attention} (e.g., NSA~\cite{yuan2025nsa}, MoBA~\cite{lu2025moba}, QSA~\cite{qwen2026qsa}, and N-LSA~\cite{kubicek2026lsa}): Train sparse routing jointly with backbone weights over tens to hundreds of billions of tokens. While effective for newly pretrained models, this paradigm cannot be applied to frozen, already-released quantized GGUF checkpoints without prohibitive compute and risk of altering coding or reasoning behavior.
+  \item \textbf{Datacenter-Scale Distilled Sparse Attention} (e.g., D-LSA~\cite{kubicek2026lsa}): Freeze the pretrained backbone and distill lightweight index projections with semantic clustering and hierarchical tree search to overcome quadratic indexing bottlenecks at 1M--10M scale on multi-GPU H200/B300 clusters. However, D-LSA targets BF16 KV caches in server frameworks (SGLang with TP8/CP8) and distills over 352M tokens (48K steps), rather than quantized single-GPU local inference.
+  \item \textbf{Heuristic / Training-Free KV Selection} (e.g., StreamingLLM~\cite{xiao2024streamingllm}, Quest~\cite{tang2024quest}): Avoid training entirely by relying on static sinks or min/max key bounding boxes, which degrade on long-range code repository retrieval, Hadamard-rotated quantized KV caches, and deep multi-hop reasoning.
 \end{enumerate}
 
-We introduce \textbf{KVQSA}, a practical, efficiency-first retrofitting framework built as a sub-project of \texttt{KVmem}. Rather than attempting to extrapolate context windows artificially or modifying backbone weights, KVQSA treats block-sparse routing as a \emph{lightweight, post-hoc distilled accelerator} that preserves exact Dense model quality while reducing KV-cache reads to $O(1)$. Our main contributions are:
+We introduce \textbf{KVQSA}, a practical, efficiency-first retrofitting framework built as a sub-project of \texttt{KVMem}~\cite{chai2026kvmem}. KVQSA treats block-sparse routing as a \emph{lightweight, rapidly distilled sidecar accelerator} that preserves near-lossless dense accuracy while reducing main KV-cache reads per decode step to $O(1)$ (with lightweight $O(T/r)$ block-index scanning). Our main contributions are:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{A General 5-Step Retrofitting Playbook}: Applicable to both RoPE (\texttt{Qwen3.8-27B}) and NoPE (\texttt{Muse-Glimmer-1.5-30B}) global attention layers, distilling all global routing heads in \textbf{20.2 seconds} on $8\times$A100 with a \texttt{LeakyReLU$\to$ReLU} annealing schedule that prevents dead-ReLU collapse.
-  \item \textbf{Production-Grade Local Inference Engine}: Native $D\in\{128,256\}$ fused block-sparse CUDA kernels for \texttt{F16}/\texttt{Q8\_0}/\texttt{Q4\_0} KV caches with Hadamard rotation alignment, $O(1)$ incremental $r=4$ pooling, 31/32 CUDA Graph reuse, and a multi-quant shared-memory split guard (\texttt{n\_wblk > 1024}).
-  \item \textbf{Active Generation Window Pinning (\texttt{PIN\_RECENT})}: A zero-extra-VRAM, zero-retraining mechanism that pins the recent active generation window inside \texttt{tail\_ids} with zero overlap against historical Top-$K$ blocks, eliminating cross-function signature amnesia in 10K+ single-file code generation.
-  \item \textbf{Comprehensive 1,058-Question Authoritative Evaluation}: Paired Dense vs.\ KVQSA validation across 8K--1M speed ladders (up to \textbf{5.18$\times$--8.97$\times$} GPU-KV and \textbf{48.89$\times$} Host-KV), 260 public long-context questions (\texttt{LongBench-v2}, \texttt{InfiniteBench En.MC}, \texttt{NVIDIA RULER-128K}), and 798 deep-reasoning and competitive coding questions (\texttt{GPQA Diamond}, \texttt{MMLU}, \texttt{LiveCodeBench}).
+  \item \textbf{Rapid Frozen-Backbone Retrofitting}: Applicable to both RoPE (\texttt{Qwen3.8-27B}) and NoPE (\texttt{Muse-Glimmer-1.5-30B}) global attention layers, distilling all global routing heads in \textbf{20.2 seconds} on $8\times$A100 from 6 unlabeled 8K documents using a $\mathrm{LeakyReLU}\to\mathrm{ReLU}$ annealing schedule that prevents dead-ReLU collapse.
+  \item \textbf{Quantized-KV Local Inference Engine}: Fused $D\in\{128,256\}$ block-sparse CUDA kernels in \texttt{llama.cpp}~\cite{gerganov2023llamacpp} supporting \texttt{FP16}, \texttt{Q8\_0}, and \texttt{Q4\_0} KV caches with Hadamard rotation alignment, $O(1)$ incremental $r=4$ block pooling, 31/32 CUDA Graph reuse, shared-memory split-K partitioning, and zero-copy PCIe host-memory KV offloading.
+  \item \textbf{Comprehensive 1,058-Question Paired Evaluation \& Cross-Model Generalization}: Dense vs.\ KVQSA validation across 8K--1M speed ladders on both NoPE (\texttt{Muse-Glimmer-1.5-30B}, up to \textbf{5.18$\times$} GPU-KV and \textbf{48.89$\times$} Host-KV) and RoPE (\texttt{Qwen3.8-27B}, up to \textbf{8.97$\times$} GPU-KV) backbones, paired with 260 public long-context questions (\texttt{LongBench-v2}, \texttt{InfiniteBench En.MC}, \texttt{RULER-128K}) and 798 deep-reasoning and competitive coding questions (\texttt{GPQA Diamond}, \texttt{MMLU}, \texttt{LiveCodeBench}).
 \end{itemize}
 
 % ============================================================================
-\section{Comparison with Prior LSA and Sparse Attention Approaches}
-\label{sec:comparison}
-
-KVQSA directly builds upon the block-indexing intuition of Lightning Sparse Attention (LSA)~\cite{liu2025lsa} and Qwen4-style query-selective routing, while diverging fundamentally in training regime, quantized-KV systems support, hybrid-backbone integration, and long-generation self-consistency. Table~\ref{tab:lsa_comparison} summarizes the key differences across representative methods.
-
-\begin{table}[htbp]
-\centering
-\caption{Technical comparison of \textbf{KVQSA} against prior LSA~\cite{liu2025lsa}, NSA~\cite{yuan2025nsa}, and training-free sparse attention (Quest~\cite{tang2024quest}, StreamingLLM~\cite{xiao2024streamingllm}).}
-\label{tab:lsa_comparison}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llllll@{}}
-\toprule
-\textbf{Dimension} & \textbf{StreamingLLM} & \textbf{Quest} & \textbf{NSA / MoBA} & \textbf{Prior LSA} & \textbf{KVQSA (Ours)} \\
-\midrule
-Backbone Weights & Frozen & Frozen & Full/Cont.\ Train & Fine-tuned / Co-trained & \textbf{100\% Frozen} \\
-Training Cost & None & None & 10B--100B+ tokens & Multi-hour/day SFT & \textbf{20.2\,s ($8\times$A100)} \\
-Param Overhead & $0\%$ & $0\%$ & Native arch & Small router & \textbf{$0.18\%$ ($+106$\,MiB)} \\
-Block Granularity & Token sink & Page (16--64) & 64--512 tok & Chunk/Block & \textbf{$r=4$ mean-pool} \\
-NoPE 128$\times$ Extrap. & Limited & Heuristic & Native & RoPE-coupled & \textbf{Zero-drift (8K$\to$1M)} \\
-Quantized KV (\texttt{Q4\_0}) & Standard & FP16 focus & FP16/BF16 & FP16/BF16 & \textbf{Hadamard-aligned} \\
-10K+ Code Consistency & Degrades & Degrades & Native & Competes w/ prompt & \textbf{\texttt{PIN\_RECENT} (0-loss)} \\
-Hybrid SWA Synergy & N/A & Per-layer & Native & Full-attn focus & \textbf{39 SWA + 13 Global} \\
-Consumer Host-KV & N/A & N/A & GPU-only & GPU-only & \textbf{48.89$\times$ (PCIe)} \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\paragraph{Key Architectural Departures from Prior LSA.}
-\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Efficiency Accelerator vs.\ Context Extender}: Prior LSA experiments often targeted artificial context-window extension beyond native training lengths, where quality gains over Dense are modest ($+3$ to $+5$ items on 60--70Q suites). KVQSA reframes QSA explicitly as a \emph{zero-quality-loss efficiency accelerator} for models with native long-context capability (e.g., 256K--1M), prioritizing speed and VRAM reduction on consumer hardware.
-  \item \textbf{20-Second Frozen-Backbone Distillation}: Instead of end-to-end training, KVQSA extracts exact teacher block attention distributions on 6--8 calibration documents (8K tokens each) and distills compact per-layer routing heads with a \texttt{LeakyReLU(0.05)$\to$ReLU} annealing schedule. Because the backbone is 100\% frozen, the same $+106$\,MiB FP16 sidecar attaches losslessly to \emph{any} quantization level (\texttt{IQ4\_XS}, \texttt{Q4\_K\_M}, \texttt{Q8\_0}, \texttt{FP16}).
-  \item \textbf{Hadamard-Rotated Quantized KV Compatibility}: Production \texttt{llama.cpp} quantized KV caches (\texttt{Q4\_0}/\texttt{Q8\_0}) automatically apply Hadamard rotations (\texttt{self\_k\_rot}/\texttt{self\_v\_rot}). Prior academic LSA prototypes target FP16/BF16 caches and silently lose accuracy when combined with quantized KV. KVQSA aligns Hadamard rotations directly around the fused sparse FlashAttention kernel, achieving \texttt{Q4\_0} full-block cosine similarity of \textbf{0.99869} with exact Argmax agreement.
-  \item \textbf{Solving 10K+ Output Amnesia via \texttt{PIN\_RECENT}}: In standard LSA/QSA Top-$K$, long background prompts (30K--1M) compete directly with the model's own newly generated code for fixed Top-$K$ slots, causing occasional cross-function signature errors past 10K output tokens. KVQSA introduces \texttt{GLIMMER\_QSA\_PIN\_RECENT}, pinning the active generation window inside \texttt{tail\_ids} with zero overlap and zero extra KV VRAM.
-  \item \textbf{Hybrid SWA + NoPE Synergy}: On 3:1 hybrid models such as \texttt{Muse-Glimmer-1.5-30B}, attaching KVQSA strictly to the 13 global NoPE layers while enforcing \texttt{cp.swa\_full = false} on the 39 SWA layers reduces QSA index memory by 60\% and achieves true full-model $O(1)$ decoding across all 52 layers.
-\end{enumerate}
-
-% ============================================================================
-\section{KVQSA Architecture and 5-Step Design Playbook}
+\section{KVQSA Architecture and Retrofitting Playbook}
 \label{sec:design}
 
 \subsection{Mathematical Formulation}
 
-For each global full-attention layer $\ell \in \mathcal{G}$ (with pre-attention RMSNorm input $X \in \mathbb{R}^{T \times d_{\text{model}}}$), KVQSA introduces four lightweight tensors: query projection $W_q^{(\ell)} \in \mathbb{R}^{d_{\text{model}} \times (H_{\text{idx}} d_{\text{idx}})}$, key projection $W_k^{(\ell)} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{idx}}}$, and two RMSNorm scales $\gamma_q^{(\ell)}, \gamma_k^{(\ell)} \in \mathbb{R}^{d_{\text{idx}}}$ (with $H_{\text{idx}}=4$, $d_{\text{idx}}=128$, compression ratio $r=4$).
+For each global full-attention layer $\ell \in \mathcal{G}$ (with pre-attention RMSNorm input $X \in \mathbb{R}^{T \times d_{\text{model}}}$), KVQSA attaches four lightweight routing tensors modeled on QSA~\cite{qwen2026qsa}: query projection $W_q^{(\ell)} \in \mathbb{R}^{d_{\text{model}} \times (H_{\text{idx}} d_{\text{idx}})}$, key projection $W_k^{(\ell)} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{idx}}}$, and two RMSNorm scales $\gamma_q^{(\ell)}, \gamma_k^{(\ell)} \in \mathbb{R}^{d_{\text{idx}}}$ (with $H_{\text{idx}}=4$, $d_{\text{idx}}=128$, compression ratio $r=4$).
 
 \paragraph{Incremental Block Key Cache.}
-Raw index keys $k_{\text{raw}}[t] = X[t] W_k^{(\ell)}$ are appended to \texttt{kv\_idx} (FP16). For every touched block $b \in [\lfloor c_0/r \rfloor, \lfloor (c_0 + n - 1)/r \rfloor]$, we compute the mean-pooled, RMS-normalized block key in $O(1)$ per step:
+Raw index keys $k_{\text{raw}}[t] = X[t] W_k^{(\ell)}$ are appended to a dedicated FP16 index key cache. For every block $b \in [\lfloor c_0/r \rfloor, \lfloor (c_0 + n - 1)/r \rfloor]$ touched by a micro-batch starting at slot $c_0$ with $n$ tokens, we compute the mean-pooled, RMS-normalized block key in $O(1)$ work per step:
 \begin{equation}
   \bar{k}_b = \operatorname{RMSNorm}\!\left(\frac{1}{r}\sum_{j=0}^{r-1} k_{\text{raw}}[b \cdot r + j];\, \gamma_k^{(\ell)}\right),
 \end{equation}
-and scatter-write $\bar{k}_b$ into \texttt{kv\_blk} (FP16). For NoPE global layers (\texttt{Muse-Glimmer}), no RoPE is applied to $q_{\text{idx}}$ or $k_{\text{raw}}$, yielding exact positional invariance from 8K distillation to 1M inference. For RoPE global layers (\texttt{Qwen3.8-27B}), base-layer RoPE is applied prior to pooling/scoring.
+and scatter-write $\bar{k}_b$ into the FP16 pooled block cache. For NoPE global layers (\texttt{Muse-Glimmer}), no RoPE is applied to $q_{\text{idx}}$ or $k_{\text{raw}}$, yielding exact positional invariance from 8K distillation to 1M inference. For RoPE global layers (\texttt{Qwen3.8-27B}), base-layer RoPE is applied prior to pooling and scoring.
 
-\paragraph{Multi-Head ReLU Block Scoring \& Zero-Overlap \texttt{PIN\_RECENT} Selection.}
+\paragraph{Multi-Head ReLU Block Scoring \& Optional Recent-Window Pinning.}
 Given multi-head queries $q_{\text{idx}}[t, h] = \operatorname{RMSNorm}( (X[t] W_q^{(\ell)})_h;\, \gamma_q^{(\ell)} )$ for $h \in \{1,\dots,H_{\text{idx}}\}$, the relevance score of historical block $b$ for token position $q = c_0 + i$ is:
 \begin{equation}
   S(q, b) = \sum_{h=1}^{H_{\text{idx}}} \operatorname{ReLU}\!\left(\langle q_{\text{idx}}[q, h],\, \bar{k}_b \rangle\right) + M_{\text{vis}}(q, b).
 \end{equation}
-Let $\text{own} = \lfloor q/r \rfloor$, $n_{\text{sel}} = K_{\text{tok}}/r$, and $n_{\text{pin}} = P_{\text{recent}}/r$ (controlled by \texttt{GLIMMER\_QSA\_PIN\_RECENT}). Define the visibility boundary $\text{pin}_0 = \text{own} - n_{\text{pin}}$. The causal visibility mask $M_{\text{vis}}(q,b)$ equals $0$ for $b < \text{pin}_0$ and $-\infty$ otherwise. Top-$n_{\text{sel}}$ blocks are selected strictly from $\{0,\dots,\text{pin}_0 - 1\}$, and concatenated with the contiguous pinned tail blocks:
+Let $\text{own} = \lfloor q/r \rfloor$ and $n_{\text{sel}} = K_{\text{tok}}/r$, where $K_{\text{tok}}$ is the sparse historical token budget. Our runtime also supports an optional zero-overlap recent-window pinning parameter $P_{\text{recent}}$ ($n_{\text{pin}} = P_{\text{recent}}/r$, default $P_{\text{recent}}=0$ in all reported benchmarks): defining $\text{pin}_0 = \text{own} - n_{\text{pin}}$, the causal visibility mask $M_{\text{vis}}(q,b)$ equals $0$ for $b < \text{pin}_0$ and $-\infty$ otherwise. Top-$n_{\text{sel}}$ blocks are selected strictly from $\{0,\dots,\text{pin}_0 - 1\}$ and concatenated with the contiguous tail blocks:
 \begin{equation}
   \mathcal{B}(q) = \operatorname{TopK}_{n_{\text{sel}}}\!\left(S(q, 0:\text{pin}_0)\right) \;\cup\; \{\text{pin}_0, \text{pin}_0 + 1, \dots, \text{own}\},
 \end{equation}
-with intra-block causal masking applied to the final $\text{own}$ block ($1 \le \text{rem} = (q \bmod r) + 1 \le r$). By construction, Top-$K$ and pinned recent blocks have \textbf{strictly zero overlap}, every recent token within $P_{\text{recent}}$ receives exact full attention, and the fused sparse kernel runs with fixed tensor shapes preserving 31/32 CUDA Graph reuse.
+with intra-block causal masking applied to the final $\text{own}$ block ($1 \le \text{rem} = (q \bmod r) + 1 \le r$). By construction, historical Top-$K$ and pinned recent blocks have strictly zero overlap, and the fused sparse kernel executes with fixed tensor shapes preserving 31/32 CUDA Graph reuse.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/Glimmer_NoPE_QSA_Architecture.png}
-  \caption{Concrete instantiation of \textbf{KVQSA} on \texttt{Muse-Glimmer-1.5-30B}: 39 SWA layers run native $O(1)$ 2048 ring buffers (\texttt{swa\_full=false}), while the 13 global NoPE layers execute $O(1)$ incremental $r=4$ block pooling, zero-overlap Top-$K$ + \texttt{PIN\_RECENT} selection, Hadamard-aligned KV rotation, and fused $D=128$ block-sparse FlashAttention.}
+  \caption{Concrete instantiation of \textbf{KVQSA} on \texttt{Muse-Glimmer-1.5-30B}: 39 SWA layers operate with bounded $O(1)$ 2048-token sliding-window ring buffers, while the 13 global NoPE layers execute $O(1)$ incremental $r=4$ block pooling, Top-$K$ block selection, Hadamard-aligned KV rotation, and fused $D=128$ block-sparse FlashAttention.}
   \label{fig:arch}
 \end{figure}
 
 \subsection{Anti-Dead-ReLU Distillation Schedule}
 
-For each global layer independently, we minimize the KL divergence between teacher block-aggregated attention probabilities $p_{\text{tgt}}(q, b)$ and the softmax of predicted scores $\operatorname{softmax}(S(q, b)/\tau)$ over 6 diverse 8,192-token calibration documents (prose, technical docs, multi-file repositories, and single-file code).
+For each global layer independently, we minimize the forward KL divergence between teacher block-aggregated attention probabilities $p_{\text{tgt}}(q, b)$ and the softmax of predicted scores $\operatorname{softmax}(S(q, b)/\tau)$ over 6 diverse 8,192-token calibration documents covering prose, technical documentation, multi-file code repositories, and single-file source code ($\sim$48K tokens total).
 
-A key empirical finding is that training with hard $\operatorname{ReLU}$ from step 0 at $\text{lr}=3\times10^{-3}$ causes dead-ReLU collapse on sensitive middle layers (e.g., Layers 11 and 15 in \texttt{Muse-Glimmer} stalled at $\text{mass512}=49\%\text{--}62\%$). Switching to $\text{lr}=1.5\times10^{-3}$ with a 150-step linear warmup and \textbf{300-step linear annealing from $\operatorname{LeakyReLU}(0.05)$ to $\operatorname{ReLU}$} completely eliminates collapse, raising Layers 11 and 15 to $89.6\%$ and $88.6\%$ ($\text{mean}=89.01\%$ across all 13 layers in \textbf{20.2 seconds} on $8\times$A100).
+\paragraph{Why 48K Calibration Tokens Generalize to 160K--1M.}
+Although 6 documents of 8K tokens represent a small text footprint, each layer receives dense pairwise KL supervision over every causal query--block pair $(q, b)$ in the sequence (approximately $8{,}192 \times 1{,}024 \approx 8.4\text{M}$ query--block pairs per document, or $\sim$50M supervision pairs per layer across 6 documents). Moreover, on NoPE global layers (\texttt{Muse-Glimmer}), both queries and keys are strictly position-invariant, so a content-matching routing subspace learned at 8K transfers directly to 128K--1M without positional distribution shift.
+
+\paragraph{Preventing Middle-Layer Dead-ReLU Collapse.}
+A key empirical finding is that training with hard $\operatorname{ReLU}$ from step 0 at $\text{lr}=3\times10^{-3}$ causes dead-ReLU collapse on sensitive middle layers (Table~\ref{tab:distill_ablation}): Layers 11 and 15 in \texttt{Muse-Glimmer} stall at held-out top-512 attention mass recall of $49\%\text{--}62\%$. Switching to $\text{lr}=1.5\times10^{-3}$ with a 150-step linear warmup and a \textbf{300-step linear annealing schedule from $\operatorname{LeakyReLU}(0.05)$ to $\operatorname{ReLU}$} eliminates collapse completely, raising Layers 11 and 15 to $89.6\%$ and $88.6\%$ ($\text{mean}=89.01\%$ across all 13 global layers in \textbf{20.2 seconds} on $8\times$A100).
+
+\begin{table}[htbp]
+\centering
+\caption{Effect of $\mathrm{LeakyReLU}(0.05)\to\mathrm{ReLU}$ annealing during frozen-backbone distillation on \texttt{Muse-Glimmer-1.5-30B} (held-out top-512 attention mass recall across the 13 global layers, $8\times$A100).}
+\label{tab:distill_ablation}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Distillation Schedule} & \textbf{Layer 11 Recall} & \textbf{Layer 15 Recall} & \textbf{13-Layer Mean} & \textbf{Wall Time} \\
+\midrule
+Hard ReLU from step 0 ($\text{lr}=3\times10^{-3}$) & 49\%--62\% (collapsed) & 49\%--62\% (collapsed) & $<80\%$ & $\sim$20\,s \\
+$\mathrm{LeakyReLU}(0.05)\to\mathrm{ReLU}$ ($\text{lr}=1.5\times10^{-3}$) & \textbf{89.6\%} & \textbf{88.6\%} & \textbf{89.01\%} & \textbf{20.2\,s} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \subsection{Standard 5-Step Onboarding Playbook for New Models}
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Architecture Audit}: Identify global vs.\ local (SWA/GDN/Mamba) layers, NoPE vs.\ RoPE, head dimension $D$, GQA ratio, and quantized KV Hadamard rotation flags.
-  \item \textbf{QK \& Target Capture}: Run \texttt{capture\_qk} over 6--8 diverse 8K documents ($\sim$40\,s on $1\times$A100).
-  \item \textbf{Parallel Distillation}: Distill all global layers in parallel with \texttt{LeakyReLU$\to$ReLU} annealing; require held-out $\text{mass512} \ge 85\%$ on every layer.
-  \item \textbf{Full-Block Kernel Equivalence Gate}: Run the 1028-token full-block verifier across \texttt{F16}, \texttt{Q8\_0}, and \texttt{Q4\_0}; require $\text{n\_nan}=0$, $\cos \ge 0.9985$, and exact Argmax match.
-  \item \textbf{GGUF Sidecar Packing \& \texttt{PIN\_RECENT} Deployment}: Inject FP16 projections + FP32 norms into any quantized GGUF via \texttt{pack\_qsa\_glimmer\_gguf.py} and deploy with \texttt{GLIMMER\_QSA\_TOPK=2048}, \texttt{GLIMMER\_QSA\_PIN\_RECENT=12288}.
+  \item \textbf{Architecture Audit}: Identify global vs.\ local (SWA, GDN, or Mamba) layers, positional encoding scheme (NoPE vs.\ RoPE), head dimension $D$, GQA ratio, and quantized KV Hadamard rotation requirements.
+  \item \textbf{Teacher Attention Capture}: Extract pre-attention normalized hidden states and teacher block-attention distributions over 6--8 diverse 8K calibration documents ($\sim$40\,s on $1\times$A100).
+  \item \textbf{Parallel Layer Distillation}: Distill all global routing heads in parallel with $\mathrm{LeakyReLU}\to\mathrm{ReLU}$ annealing, enforcing held-out top-512 attention mass recall $\ge 85\%$ on every global layer.
+  \item \textbf{Full-Block Kernel Equivalence Gate}: Verify the fused sparse CUDA kernel with 100\% causal block coverage across \texttt{FP16}, \texttt{Q8\_0}, and \texttt{Q4\_0} KV caches, requiring zero NaNs, logits cosine similarity $\ge 0.9985$, and exact next-token Argmax agreement.
+  \item \textbf{Sidecar Weight Packing \& Deployment}: Pack the FP16 routing projections and FP32 norm weights directly into any quantized GGUF model checkpoint (deploying with e.g.\ $K_{\text{tok}}=2048$ or $4096$).
 \end{enumerate}
 
 % ============================================================================
 \section{Systems and CUDA Kernel Engineering}
 \label{sec:systems}
 
-Our engine patch (\texttt{qsa\_glimmer\_engine.patch}) modifies 7 files in \texttt{KVmem}/\texttt{llama.cpp}~\cite{gerganov2023llamacpp}:
+We integrate KVQSA natively into the \texttt{KVMem}/\texttt{llama.cpp}~\cite{gerganov2023llamacpp,chai2026kvmem} runtime with four systems optimizations tailored to local GPU deployment (implementation and build utilities are released in our public repository):
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Templated $D=128$ Fused Block-Sparse Kernel}: Extends \texttt{qsa\_attn\_kernel<HPW, NGRP, CACHE\_KIND, D>} and \texttt{qsa\_attn\_combine<D>} with $d_{\text{pl}}=4$ warp loaders for \texttt{F16} (\texttt{uint2}), \texttt{Q8\_0}, and \texttt{Q4\_0} on $16:1$ GQA (\texttt{HPW=4, NGRP=4}).
-  \item \textbf{Multi-Quant Shared-Memory Split Guard}: During 512-token prefill with \texttt{PIN\_RECENT=12288} ($n_{\text{wblk}}=3648$), dynamic shared memory per CTA reaches $3648 \times 20 = 72{,}960$\,B ($>48$\,KB limit) if $n_{\text{split}}=1$. Extending the \texttt{n\_wblk > 1024} split guard in \texttt{qsa-attn.cu} from \texttt{F16}-only to all KV types (\texttt{F16}/\texttt{Q8\_0}/\texttt{Q4\_0}) bounds per-CTA shared memory to $\le 2.5$\,KB.
-  \item \textbf{ISWA Dual Index Cache \& Host-KV Support}: Mounts \texttt{kv\_idx} and \texttt{kv\_blk} inside \texttt{llama\_kv\_cache\_iswa} with \texttt{n\_pad\_base >= 32}, keeping the tiny index caches resident on GPU while allowing main KV caches to live in zero-copy pinned host RAM (\texttt{STUDY\_KV\_LOCATION=host}).
-  \item \textbf{512K--1M Graph Sizing}: Raises \texttt{graph\_max\_nodes >= 24576} in \texttt{llama-context.cpp} and chunks indexer scoring to $\le 256$\,MiB.
+  \item \textbf{Templated $D\in\{128,256\}$ Fused Block-Sparse Kernels}: We instantiate warp-specialized block-gather FlashAttention and split-K combine kernels supporting \texttt{FP16}, \texttt{Q8\_0}, and \texttt{Q4\_0} KV caches for both $D=256$ (\texttt{Qwen3.8-27B}) and $D=128$ on $16:1$ GQA (\texttt{Muse-Glimmer-1.5-30B}), applying Hadamard rotation transformations consistently around sparse attention whenever quantized KV is enabled.
+  \item \textbf{Multi-Quant Shared-Memory Split-K Guard}: During 512-token prefill with large working block counts (e.g., when optional recent-window pinning $P_{\text{recent}}=12288$ raises the working set to $3{,}648$ blocks), dynamic shared memory per thread block reaches $72{,}960$\,B ($>48$\,KB hardware limit) without split-K partitioning. Enforcing automatic split-K partitioning whenever the working block count exceeds 1,024 across all KV cache precisions (\texttt{FP16}, \texttt{Q8\_0}, and \texttt{Q4\_0}) bounds per-CTA shared memory to $\le 2.5$\,KB.
+  \item \textbf{Hybrid Dual Index Cache \& Host-KV Offloading}: Within the interleaved sliding-window attention (iSWA) cache manager, we mount the compact raw and pooled index caches directly on GPU (requiring $<1\%$ of main KV memory) while allowing full-length main KV caches to reside either on GPU or in zero-copy pinned host RAM accessed selectively over PCIe.
+  \item \textbf{512K--1M Graph Sizing \& Chunked Index Scoring}: We expand compute-graph node capacity for 52--65 layer hybrid models and tile index query--block scoring chunks to $\le 256$\,MiB temporary memory, enabling single-GPU execution up to 1M tokens.
 \end{itemize}
 
 \begin{table}[h]
 \centering
-\caption{Full-block CUDA kernel equivalence check (1,028 tokens, 100\% causal coverage, $202{,}048$-token vocabulary).}
+\caption{Full-block CUDA kernel equivalence verification against dense FlashAttention (1,028 tokens, 100\% causal coverage, $202{,}048$-token vocabulary).}
 \label{tab:kernel_verify}
 \small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{KV Cache Precision} & \textbf{NaN Count} & \textbf{Logits RMSE} & \textbf{Cosine Sim.} & \textbf{Argmax Match} \\
 \midrule
-\texttt{F16} & 0 & 0.186 & \textbf{0.99995} & YES (\texttt{393 == 393}) \\
-\texttt{Q8\_0} (w/ Hadamard) & 0 & 0.527 & \textbf{0.99920} & YES (\texttt{393 == 393}) \\
-\texttt{Q4\_0} (w/ Hadamard) & 0 & 1.194 & \textbf{0.99869} & YES (\texttt{393 == 393}) \\
+\texttt{FP16} & 0 & 0.186 & \textbf{0.99995} & Exact \\
+\texttt{Q8\_0} (w/ Hadamard) & 0 & 0.527 & \textbf{0.99920} & Exact \\
+\texttt{Q4\_0} (w/ Hadamard) & 0 & 1.194 & \textbf{0.99869} & Exact \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -191,15 +172,15 @@ Our engine patch (\texttt{qsa\_glimmer\_engine.patch}) modifies 7 files in \text
 \section{Experimental Evaluation}
 \label{sec:experiments}
 
-All paired evaluations use strictly identical settings for Dense and KVQSA: native chat templates, \texttt{Q4\_0} KV cache (plus \texttt{FP16} speed ladder), \texttt{cp.swa\_full = false}, FlashAttention~\cite{dao2022flashattention} enabled, and greedy decoding.
+All paired evaluations use strictly identical settings for dense attention and KVQSA: native chat templates, \texttt{Q4\_0} quantized KV cache, bounded sliding-window caches for SWA layers, FlashAttention~\cite{dao2022flashattention}, $P_{\text{recent}}=0$, and greedy decoding.
 
-\subsection{Speed and VRAM Scaling (8K $\to$ 1M GPU-KV and Low-VRAM Host-KV)}
+\subsection{Speed and VRAM Scaling (8K \texorpdfstring{$\to$}{to} 1M GPU-KV and Low-VRAM Host-KV)}
 
-Table~\ref{tab:speed_ladder} and Figures~\ref{fig:speed_ladder}--\ref{fig:hostkv} report single-A100 (80\,GB) throughput on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS}. In GPU-KV (\texttt{Q4\_0}) mode, KVQSA maintains flat decode throughput ($49.85\to47.71$\,tok/s across 128$\times$ context growth), achieving \textbf{5.18$\times$ decode speedup} and \textbf{1.63$\times$ prefill speedup} at 1M tokens in just \textbf{24.43\,GB VRAM}. In low-VRAM Host-KV mode (simulating 8--16\,GB consumer GPUs over PCIe), Dense collapses to $0.37$\,tok/s at 512K while KVQSA sustains $18.09$\,tok/s (\textbf{48.89$\times$ speedup}). Raising \texttt{top\_k} from $2048\to4096$ costs only $1.5\%$ decode speed ($49.22\to48.45$\,tok/s at 256K).
+Table~\ref{tab:speed_ladder} and Figures~\ref{fig:speed_ladder}--\ref{fig:hostkv} report single-A100 (80\,GB) throughput on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS}. In GPU-KV (\texttt{Q4\_0}) mode, KVQSA maintains near-flat decode throughput ($49.85\to47.71$\,tok/s across 128$\times$ context growth), achieving \textbf{5.18$\times$ decode speedup} and \textbf{1.63$\times$ prefill speedup} at 1M tokens in \textbf{24.43\,GB VRAM}. Under PCIe host-memory KV offloading (simulating 8--16\,GB consumer GPUs), dense decoding collapses to $0.37$\,tok/s at 512K while KVQSA sustains $18.09$\,tok/s (\textbf{48.89$\times$ speedup}). Doubling the sparse budget $K_{\text{tok}}$ from $2048\to4096$ costs only $1.5\%$ decode speed ($49.22\to48.45$\,tok/s at 256K).
 
 \begin{table}[htbp]
 \centering
-\caption{Speed and VRAM ladder on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS} (1$\times$A100, \texttt{Q4\_0 KV}, \texttt{swa\_full=false}, \texttt{top\_k=2048}).}
+\caption{Speed and VRAM scaling on \texttt{Muse-Glimmer-1.5-30B-UD-IQ4\_XS} ($1\times$A100, \texttt{Q4\_0} KV, bounded SWA window, $K_{\text{tok}}=2048$).}
 \label{tab:speed_ladder}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccc@{}}
@@ -213,7 +194,7 @@ Table~\ref{tab:speed_ladder} and Figures~\ref{fig:speed_ladder}--\ref{fig:hostkv
 \textbf{512K} & 15.56 t/s & \textbf{48.72 t/s} & \textbf{3.13$\times$} & 839 t/s & \textbf{1,073 t/s} & \textbf{1.28$\times$} & \textbf{20.48 GB} \\
 \textbf{1M (1,048K)} & 9.21 t/s & \textbf{47.71 t/s} & \textbf{5.18$\times$} & 623 t/s & \textbf{1,014 t/s} & \textbf{1.63$\times$} & \textbf{24.43 GB} \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{Low-VRAM Host-KV Mode (\texttt{STUDY\_KV\_LOCATION=host STUDY\_HOST\_MAP=1})}} \\
+\multicolumn{8}{@{}l}{\emph{Low-VRAM Host-KV Mode (Zero-Copy Pinned Host RAM for Main KV; GPU-Resident Index Cache)}} \\
 32K / 64K / 128K & 5.33 / 2.86 / 1.54 & \textbf{20.06 / 18.79 / 18.09} & \textbf{3.76$\times$ / 6.57$\times$ / 11.75$\times$} & \multicolumn{4}{c}{Main KV in host RAM; index cache on GPU} \\
 \textbf{256K / 512K} & 0.76 / 0.37 t/s & \textbf{18.06 / 18.09 t/s} & \textbf{23.76$\times$ / 48.89$\times$} & \multicolumn{4}{c}{1.25$\times$ prefill speedup at 512K} \\
 \bottomrule
@@ -224,34 +205,34 @@ Table~\ref{tab:speed_ladder} and Figures~\ref{fig:speed_ladder}--\ref{fig:hostkv
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/Speed_Ladder_8K_1M.png}
-  \caption{GPU-KV (\texttt{Q4\_0}) decode and prefill scaling from 8K to 1M tokens on a single A100.}
+  \caption{GPU-KV (\texttt{Q4\_0}) decode and prefill scaling from 8K to 1M tokens on a single A100 (matching Table~\ref{tab:speed_ladder}).}
   \label{fig:speed_ladder}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/HostKV_49x_Speedup.png}
-  \caption{Low-VRAM Host-KV decode scaling (32K$\to$512K), reaching \textbf{48.89$\times$} speedup at 512K.}
+  \caption{Low-VRAM PCIe host-memory KV decode scaling (32K$\to$512K), reaching \textbf{48.89$\times$} speedup at 512K (matching Table~\ref{tab:speed_ladder}).}
   \label{fig:hostkv}
 \end{figure}
 
 \subsection{Authoritative Public Long-Context Benchmarks (260 Paired Questions)}
 
-We evaluate on three public long-context benchmarks averaging $\sim$110K tokens per prompt: \texttt{LongBench-v2}~\cite{bai2024longbenchv2} (140Q across all 6 domains, including all 50 Code Repository Understanding questions averaging 160K tokens), \texttt{InfiniteBench En.MC}~\cite{zhang2024infinitebench} (60Q, 122K avg), and \texttt{NVIDIA RULER-128K}~\cite{hsieh2024ruler} (60Q across 4 canonical tasks). As shown in Table~\ref{tab:long_ctx} and Figure~\ref{fig:auth260}, KVQSA (\texttt{top\_k=2048}, $<2\%$ KV budget) achieves \textbf{72.3\% (188/260)} vs.\ Dense \textbf{72.7\% (189/260)} (\textbf{99.5\% retention}), while \emph{outperforming} Dense on both \texttt{InfiniteBench En.MC} ($+1.7$\,pp) and \texttt{LongBench-v2 Code Repository Understanding} ($+2.0$\,pp).
+We evaluate on three public long-context benchmarks averaging $\sim$110K tokens per prompt: \texttt{LongBench-v2}~\cite{bai2024longbenchv2} (140Q across all 6 domains, including all 50 Code Repository Understanding questions averaging 160K tokens), \texttt{InfiniteBench En.MC}~\cite{zhang2024infinitebench} (60Q, 122K avg), and \texttt{RULER-128K}~\cite{hsieh2024ruler} (60Q across 4 canonical tasks). As shown in Table~\ref{tab:long_ctx} and Figure~\ref{fig:auth260}, KVQSA ($K_{\text{tok}}=2048$, $<2\%$ KV budget) achieves \textbf{72.3\% (188/260)} vs.\ Dense \textbf{72.7\% (189/260)} (\textbf{99.5\% retention}), matching dense quality closely overall with modest bidirectional variations across subsets ($+1.7$\,pp on \texttt{InfiniteBench En.MC}, $+2.0$\,pp on \texttt{LongBench-v2 Code Repository Understanding}, $-0.7$\,pp on overall \texttt{LongBench-v2}, and $-1.7$\,pp on \texttt{RULER-128K}).
 
 \begin{table}[htbp]
 \centering
-\caption{Paired accuracy on 260 authoritative public long-context questions ($\sim$110K avg tokens, \texttt{top\_k=2048}).}
+\caption{Paired accuracy on 260 public long-context questions ($\sim$110K avg tokens, $K_{\text{tok}}=2048$).}
 \label{tab:long_ctx}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Benchmark} & \textbf{Items} & \textbf{Avg.\ Tok} & \textbf{Dense} & \textbf{KVQSA (\texttt{2048})} & \textbf{$\Delta$} \\
+\textbf{Benchmark} & \textbf{Items} & \textbf{Avg.\ Tok} & \textbf{Dense} & \textbf{KVQSA ($K_{\text{tok}}=2048$)} & \textbf{$\Delta$} \\
 \midrule
 LongBench-v2 (6 Domains) & 140 & 106K & 54.3\% (76/140) & 53.6\% (75/140) & $-0.7$\,pp \\
-\quad $\hookrightarrow$ Code Repository Understanding & 50 & 160K & 46.0\% (23/50) & \textbf{48.0\% (24/50)} & \textbf{$+2.0$\,pp} \\
-InfiniteBench En.MC & 60 & 122K & 88.3\% (53/60) & \textbf{90.0\% (54/60)} & \textbf{$+1.7$\,pp} \\
-NVIDIA RULER-128K & 60 & 108K & 100.0\% (60/60) & 98.3\% (59/60) & $-1.7$\,pp \\
+\quad $\hookrightarrow$ Code Repository Understanding & 50 & 160K & 46.0\% (23/50) & 48.0\% (24/50) & $+2.0$\,pp \\
+InfiniteBench En.MC & 60 & 122K & 88.3\% (53/60) & 90.0\% (54/60) & $+1.7$\,pp \\
+RULER-128K & 60 & 108K & 100.0\% (60/60) & 98.3\% (59/60) & $-1.7$\,pp \\
 \midrule
 \textbf{260Q Overall Total} & \textbf{260} & \textbf{$\sim$110K} & \textbf{72.7\% (189/260)} & \textbf{72.3\% (188/260)} & \textbf{$-0.4$\,pp} \\
 \bottomrule
@@ -262,26 +243,26 @@ NVIDIA RULER-128K & 60 & 108K & 100.0\% (60/60) & 98.3\% (59/60) & $-1.7$\,pp \\
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/Authoritative_Benchmarks_260Q.png}
-  \caption{Paired Dense vs.\ KVQSA accuracy across 260 public long-context benchmark questions.}
+  \caption{Paired Dense vs.\ KVQSA accuracy across 260 public long-context benchmark questions (matching Table~\ref{tab:long_ctx}).}
   \label{fig:auth260}
 \end{figure}
 
-\subsection{798-Question Deep Reasoning and Competitive Coding Suite (\texttt{xhigh} Thinking)}
+\subsection{798-Question Deep Reasoning and Competitive Coding Suite}
 
-To stress-test KVQSA on long self-generated chain-of-thought reasoning (up to 32K output tokens), we evaluate the complete 798-question reasoning suite matching \texttt{Muse-Glimmer-1.5}'s official benchmark protocol (\texttt{reasoning\_effort=xhigh}, i.e., \texttt{Reasoning strength: 512.}, fixed \texttt{seed=20260519}): \texttt{GPQA Diamond}~\cite{rein2024gpqa} (all 198Q), \texttt{MMLU}~\cite{hendrycks2021mmlu} (500Q stratified across all 57 subjects), and \texttt{LiveCodeBench}~\cite{jain2024livecodebench} (100Q from \texttt{test6.jsonl}, graded by executing official public and private unit tests in isolated Python sandboxes).
+To stress-test KVQSA on long self-generated chain-of-thought reasoning (up to 32K output tokens), we evaluate a 798-question reasoning suite under \texttt{Muse-Glimmer-1.5}'s maximum reasoning effort setting (fixed random seed): \texttt{GPQA Diamond}~\cite{rein2024gpqa} (all 198Q), \texttt{MMLU}~\cite{hendrycks2021mmlu} (500Q stratified across all 57 subjects), and \texttt{LiveCodeBench}~\cite{jain2024livecodebench} (100Q graded via official public and private unit tests in isolated Python sandboxes).
 
 \begin{table}[htbp]
 \centering
-\caption{Paired evaluation on the 798-question \texttt{xhigh} reasoning suite (\texttt{Q4\_0 KV}, \texttt{top\_k=4096}, \texttt{pin=0}).}
+\caption{Paired evaluation on the 798-question deep reasoning suite (\texttt{Q4\_0} KV, $K_{\text{tok}}=4096$, $P_{\text{recent}}=0$).}
 \label{tab:reasoning_798}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Benchmark} & \textbf{Items} & \textbf{Dense} & \textbf{KVQSA (\texttt{4096})} & \textbf{$\Delta$ (Win / Loss)} & \textbf{P50 / P90 Gen Tok} \\
+\textbf{Benchmark} & \textbf{Items} & \textbf{Dense} & \textbf{KVQSA ($K_{\text{tok}}=4096$)} & \textbf{$\Delta$ (Win / Loss)} & \textbf{P50 / P90 Gen Tok} \\
 \midrule
 GPQA Diamond (full) & 198 & 90.91\% (180/198) & 87.88\% (174/198) & $-3.03$\,pp ($+0/-6$) & 3,562 / 17.4K--19.1K \\
-MMLU (57 subjects) & 500 & 92.80\% (464/500) & \textbf{92.60\% (463/500)} & \textbf{$-0.20$\,pp ($+0/-1$)} & 774 / 2,326 \\
-LiveCodeBench (sandbox) & 100 & 81.00\% (81/100) & \textbf{83.00\% (83/100)} & \textbf{$+2.00$\,pp ($+2/-0$)} & 6,946--7,504 / 32,768 \\
+MMLU (57 subjects) & 500 & 92.80\% (464/500) & 92.60\% (463/500) & $-0.20$\,pp ($+0/-1$) & 774 / 2,326 \\
+LiveCodeBench (sandbox) & 100 & 81.00\% (81/100) & 83.00\% (83/100) & $+2.00$\,pp ($+2/-0$) & 6,946--7,504 / 32,768 \\
 \midrule
 \textbf{3-Suite Macro Avg.} & \textbf{798} & \textbf{88.24\%} & \textbf{87.83\%} & \textbf{$-0.41$\,pp} & --- \\
 \textbf{798Q Micro Total} & \textbf{798} & \textbf{90.85\% (725/798)} & \textbf{90.23\% (720/798)} & \textbf{$-0.63$\,pp (99.3\%)} & --- \\
@@ -290,22 +271,22 @@ LiveCodeBench (sandbox) & 100 & 81.00\% (81/100) & \textbf{83.00\% (83/100)} & \
 }
 \end{table}
 
-Table~\ref{tab:reasoning_798} reveals a remarkably crisp pattern: on \texttt{MMLU} (500Q), KVQSA matches Dense on 499/500 questions ($-0.20$\,pp); on \texttt{LiveCodeBench} (100Q), KVQSA \emph{beats} Dense by \textbf{$+2.00$\,pp ($+2/-0$, zero regressions)}; and on \texttt{GPQA Diamond}, the 6 discrepancies occur exclusively on ultra-long CoT traces ($P90=19\text{K}$ tokens) run without \texttt{PIN\_RECENT}---providing direct empirical motivation for pinning the active generation window.
+Overall, Table~\ref{tab:reasoning_798} shows that KVQSA remains closely aligned with dense attention across the 798-question suite (99.3\% micro retention, $-0.41$\,pp macro average), with small per-suite trade-offs: \texttt{MMLU} (500Q) matches dense attention on 499/500 questions ($-0.20$\,pp), \texttt{LiveCodeBench} (100Q) shifts by $+2.00$\,pp ($+2/-0$), and \texttt{GPQA Diamond} shows a $-3.03$\,pp ($+0/-6$) gap occurring exclusively on ultra-long CoT traces ($P90=19\text{K}$ tokens) run with $P_{\text{recent}}=0$.
 
 \subsection{Cross-Model Efficiency Generalization (\texttt{Qwen3.8-27B} RoPE Backbone)}
 
-To verify hardware-efficiency generality beyond NoPE hybrid architectures, we applied the exact same KVQSA pipeline (Figure~\ref{fig:generic_arch}) to \texttt{Qwen3.8-27B-UD-IQ4\_XS} (65 layers: 49 GDN linear layers + 16 global RoPE full-attention layers, $d_{\text{model}}=5120$, $D=256$; $+52.4\text{M}$ params / $0.19\%$, distilled in 128.6\,s / $1.64$\,GiB VRAM with mean $\text{mass512}=90.76\%$). Table~\ref{tab:qwen27b} summarizes its end-to-end GPU-KV and $\le 8$\,GB low-VRAM Host-KV speed scaling: KVQSA sustains $50.23\to46.53$\,tok/s across 8K--1,024K, delivering up to \textbf{8.97$\times$} GPU-KV decode speedup at 1M and \textbf{7.23$\times$} at 128K in $\le 8.4$\,GiB VRAM.
+To verify hardware-efficiency generality beyond NoPE hybrid architectures, we applied the identical KVQSA pipeline (Figure~\ref{fig:generic_arch}) to \texttt{Qwen3.8-27B-UD-IQ4\_XS} (65 layers: 49 GDN linear layers + 16 global RoPE full-attention layers, $d_{\text{model}}=5120$, $D=256$; $+52.4\text{M}$ params / $0.19\%$, distilled in 128.6\,s / $1.64$\,GiB VRAM with mean top-512 attention mass recall of $90.76\%$). Table~\ref{tab:qwen27b} summarizes its end-to-end GPU-KV and $\le 8.4$\,GiB low-VRAM host-KV speed scaling: KVQSA sustains $50.23\to46.53$\,tok/s across 8K--1M tokens, delivering up to \textbf{8.97$\times$} GPU-KV decode speedup at 1M and \textbf{7.23$\times$} at 128K under low-VRAM host offloading.
 
 \begin{table}[htbp]
 \centering
-\caption{Cross-model efficiency generalization on \texttt{Qwen3.8-27B-UD-IQ4\_XS} (16 Global RoPE layers, $D=256$, \texttt{Q4\_0 KV}, 1$\times$A100).}
+\caption{Cross-model efficiency generalization on \texttt{Qwen3.8-27B-UD-IQ4\_XS} (16 global RoPE layers, $D=256$, \texttt{Q4\_0} KV, $1\times$A100).}
 \label{tab:qwen27b}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Evaluation Regime} & \textbf{Context} & \textbf{Dense Baseline} & \textbf{KVQSA (\texttt{Qwen3.8-27B})} & \textbf{Speedup} \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{GPU-KV Speed Ladder (Prefill / Steady Decode, \texttt{Q4\_0 KV})}} \\
+\multicolumn{5}{@{}l}{\emph{GPU-KV Speed Ladder (Prefill / Steady Decode, \texttt{Q4\_0} KV)}} \\
 8K / 16K GPU-KV & 8K / 16K & 50.89 / 45.90 t/s & 50.23 / 50.17 t/s & 0.99$\times$ / 1.09$\times$ \\
 64K GPU-KV & 64K & 848.7 / 32.07 t/s & \textbf{928.0 / 49.71 t/s} & \textbf{1.09$\times$ / 1.55$\times$} \\
 128K GPU-KV & 128K & 652.2 / 22.49 t/s & \textbf{910.5 / 49.02 t/s} & \textbf{1.40$\times$ / 2.18$\times$} \\
@@ -313,7 +294,7 @@ To verify hardware-efficiency generality beyond NoPE hybrid architectures, we ap
 512K GPU-KV & 512K & 274.8 / 7.91 t/s & \textbf{853.6 / 48.78 t/s} & \textbf{3.11$\times$ / 6.17$\times$} \\
 \textbf{1,024K (1M) GPU-KV} & \textbf{1M} & 339.3 / 5.19 t/s & \textbf{771.7 / 46.53 t/s} & \textbf{2.27$\times$ / 8.97$\times$} \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{$\le 8$\,GB Low-VRAM Mode (\texttt{STUDY\_KV\_LOCATION=host}, 52 CPU-Offloaded FFN Layers)}} \\
+\multicolumn{5}{@{}l}{\emph{$\le 8.4$\,GiB Low-VRAM Mode (Host-Memory KV Cache, 52 CPU-Offloaded FFN Layers)}} \\
 32K / 64K / \textbf{128K} ($\le 8.4$\,GiB) & Host-KV & 1.75 / 1.12 / 0.62 t/s & \textbf{4.65 / 4.19 / 4.48 t/s} & \textbf{2.66$\times$ / 3.74$\times$ / 7.23$\times$} \\
 \bottomrule
 \end{tabular}%
@@ -321,13 +302,50 @@ To verify hardware-efficiency generality beyond NoPE hybrid architectures, we ap
 \end{table}
 
 % ============================================================================
+\section{Related Work and Comparison with Latent Sparse Attention}
+\label{sec:comparison}
+
+KVQSA builds upon the $r=4$ block-pooled indexing geometry of Query-Selective Attention (QSA)~\cite{qwen2026qsa} and shares the frozen-backbone distillation philosophy of Distilled Latent Sparse Attention (D-LSA)~\cite{kubicek2026lsa}, while targeting a complementary systems regime: single-GPU consumer workstations with quantized model weights, quantized KV caches, and host-memory offloading. Table~\ref{tab:lsa_comparison} summarizes the technical differences across representative sparse attention methods.
+
+\begin{table}[htbp]
+\centering
+\caption{Technical comparison of \textbf{KVQSA} against training-free sparse attention (StreamingLLM~\cite{xiao2024streamingllm}, Quest~\cite{tang2024quest}), natively trained sparse attention (NSA~\cite{yuan2025nsa}, MoBA~\cite{lu2025moba}), and Latent Sparse Attention (D-LSA / N-LSA~\cite{kubicek2026lsa}).}
+\label{tab:lsa_comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Dimension} & \textbf{StreamingLLM} & \textbf{Quest} & \textbf{NSA / MoBA} & \textbf{LSA (D-LSA / N-LSA)} & \textbf{KVQSA (Ours)} \\
+\midrule
+Backbone Weights & Frozen & Frozen & Full / Cont.\ Train & Frozen (D-LSA) / Native (N-LSA) & \textbf{100\% Frozen} \\
+Distill / Train Cost & None & None & 10B--100B+ tokens & 352M tok / 48K steps (D-LSA) & \textbf{48K tok / 20.2\,s ($8\times$A100)} \\
+Param Overhead & $0\%$ & $0\%$ & Native arch & Small index proj.\ ($d=64$) & \textbf{$0.18\%$ ($+106$\,MiB FP16)} \\
+Indexing Unit & Token sink & Page (16--64) & 64--512 tok blocks & Semantic Ward buckets (Flat/Tree) & \textbf{$r=4$ sequential mean-pool} \\
+Indexer Scaling & $O(1)$ & $O(T/B)$ & $O(T/B)$ & $O(T/\bar{n}_b)$ Flat; $O(\log T)$ Tree & \textbf{$O(T/4)$ flat; $O(1)$ main KV} \\
+Positional Handling & Sink + window & Per-page bbox & Native & RoPE-free slice / NoPE & \textbf{Native RoPE or NoPE} \\
+Target KV Precision & FP16/BF16 & FP16/BF16 & FP16/BF16 & BF16 (H200 / B300) & \textbf{FP16 / Q8\_0 / Q4\_0 (Hadamard)} \\
+Target Serving Regime & Single GPU & Single GPU & Datacenter GPU & Multi-GPU SGLang (TP8/CP8) & \textbf{Local GPU + PCIe Host-KV} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Key Complementary Differences from Latent Sparse Attention (LSA).}
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Ultra-Long Datacenter Indexing vs.\ Local Quantized Bandwidth}: LSA~\cite{kubicek2026lsa} addresses the regime from 1M to 10M tokens on multi-GPU Hopper/Blackwell nodes (8$\times$H200/B300), where flat indexer scanning becomes the primary prefill bottleneck (up to 98\% of layer time at 10M). It therefore introduces online Ward semantic clustering and hierarchical tree search to achieve $O(T\log T)$ subquadratic prefill. By contrast, KVQSA targets 8K--1M local inference on single 8--24\,GB consumer GPUs, where the dominant bottleneck is main KV-cache HBM/PCIe bandwidth rather than indexer compute; flat $r=4$ block indexing incurs negligible overhead up to 1M tokens while avoiding clustering latency and dynamic bucket tables.
+  \item \textbf{20-Second Calibration Distillation vs.\ 352M-Token Distillation}: While D-LSA freezes the backbone and distills index projections over 352M tokens (16K--1M sequences across 48K steps) to preserve clustering fidelity up to 10M tokens, KVQSA distills per-layer QSA routing heads on 6--8 diverse 8K calibration documents ($\sim$48K--64K tokens) in \textbf{20.2 seconds} on $8\times$A100 using $\mathrm{LeakyReLU}(0.05)\to\mathrm{ReLU}$ annealing. Because the backbone remains 100\% frozen, a single $+106$\,MiB FP16 sidecar attaches directly to any quantization level (\texttt{IQ4\_XS}, \texttt{Q4\_K\_M}, \texttt{Q8\_0}, \texttt{FP16}).
+  \item \textbf{Hadamard-Rotated Quantized KV Compatibility}: D-LSA operates on BF16 KV caches via SGLang and FlashAttention-3/TRT-LLM kernels. In contrast, local \texttt{llama.cpp} deployments rely heavily on \texttt{Q4\_0} and \texttt{Q8\_0} quantized KV caches with orthogonal Hadamard rotations. KVQSA aligns Hadamard rotations directly around its fused block-sparse CUDA kernels, achieving \texttt{Q4\_0} full-block cosine similarity of \textbf{0.99869} with exact next-token agreement.
+  \item \textbf{Zero-Copy PCIe Host-KV Offloading}: Where datacenter systems rely on 8-GPU context parallelism (CP8) to hold long KV caches in HBM, KVQSA decouples the tiny GPU-resident index caches from a pinned host-memory main KV cache, allowing single 8--16\,GB GPUs to read only the selected Top-$K$ blocks over PCIe (up to \textbf{48.89$\times$} decode speedup at 512K).
+  \item \textbf{Hybrid SWA/GDN + NoPE/RoPE Synergy}: Like LSA's evaluation on hybrid GDN/global models, KVQSA attaches strictly to global full-attention layers while enforcing bounded native sliding-window ring buffers on SWA layers. On 3:1 hybrid models such as \texttt{Muse-Glimmer-1.5-30B}, this restricts index memory strictly to the 13 global layers (reducing index footprint by 60\% compared to indexing all layers) and keeps total per-step KV reads bounded across all 52 layers.
+\end{enumerate}
+
+% ============================================================================
 \section{Engineering Lessons, Limitations, and Conclusion}
 \label{sec:conclusion}
 
-Our experiments highlight four practical lessons for local sparse attention systems: (1) hybrid SWA+NoPE models require \texttt{cp.swa\_full = false} to unlock true $O(1)$ scaling; (2) quantized KV caches require explicit Hadamard rotation alignment around sparse kernels; (3) \texttt{LeakyReLU$\to$ReLU} annealing is essential to prevent middle-layer dead-ReLU collapse; and (4) pinning the active generation window (\texttt{PIN\_RECENT}) decouples prompt sparsity from long-generation coherence.
+Our experiments highlight three practical lessons for local sparse attention systems: (1) hybrid SWA+NoPE models require bounded native sliding-window ring buffers to keep memory and compute bounded across all layers; (2) quantized KV caches require explicit Hadamard rotation alignment around sparse kernels; and (3) $\mathrm{LeakyReLU}\to\mathrm{ReLU}$ annealing is essential to prevent middle-layer dead-ReLU collapse during rapid frozen-backbone distillation.
 
 \paragraph{Limitations and Future Work.}
-Our 798-question reasoning suite was evaluated with \texttt{top\_k=4096} and \texttt{pin=0}, where \texttt{GPQA Diamond} showed a $-3.03$\,pp gap on 19K-token CoT traces. Evaluating \texttt{PIN\_RECENT=12288} directly on ultra-long CoT benchmarks and integrating KVQSA with sub-4-bit KV quantization (e.g., SealKV) are immediate directions for future work. All code, engine patches, distillation scripts, and GGUF packing tools are released in the open-source \texttt{kvqsa} repository.
+First, all reported benchmarks were evaluated with $P_{\text{recent}}=0$, where \texttt{GPQA Diamond} showed a $-3.03$\,pp gap on 19K-token CoT traces; directly quantifying the accuracy and throughput trade-off of nonzero $P_{\text{recent}}$ on ultra-long CoT and strict-schema agentic tool-calling workloads (including incorporating realistic agent workflow trajectories into distillation calibration data) is an immediate next step. Second, our cross-model evaluation on \texttt{Qwen3.8-27B} (RoPE) validates distillation recall ($90.76\%$) and end-to-end efficiency (up to $8.97\times$), while full end-to-end task accuracy benchmarks on RoPE backbones are planned for the next revision. Third, while flat $r=4$ block indexing is negligible up to 1M tokens, scaling to multi-million-token workspaces will benefit from combining KVQSA with hierarchical indexing (as in LSA~\cite{kubicek2026lsa}), tiered host/NVMe workspace virtualization and prefetching in \texttt{KVMem}~\cite{chai2026kvmem}, and sub-4-bit KV quantization. All code, distillation pipelines, and model-packing utilities are released in the open-source \texttt{kvqsa} repository.
 
 \bibliographystyle{plain}
 \bibliography{references}
